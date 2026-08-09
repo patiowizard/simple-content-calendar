@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 interface Props {
   value: string | null
@@ -8,7 +8,20 @@ interface Props {
 export function ScriptLinkField({ value, onChange }: Props) {
   const [editing, setEditing] = useState(!value)
   const [draft, setDraft] = useState(value ?? '')
+  const [focused, setFocused] = useState(false)
   const [copied, setCopied] = useState(false)
+  // Only steal focus when *this* user chose to edit — an empty field sitting on
+  // someone else's screen must not grab focus, or the guard below would wedge
+  // it shut against incoming updates.
+  const [grabFocus, setGrabFocus] = useState(false)
+
+  // Pick up a link someone else pasted, unless we're mid-edit ourselves.
+  useEffect(() => {
+    if (focused) return
+    setDraft(value ?? '')
+    setEditing(!value)
+    setGrabFocus(false)
+  }, [value, focused])
 
   function save() {
     const trimmed = draft.trim()
@@ -39,9 +52,13 @@ export function ScriptLinkField({ value, onChange }: Props) {
         className="field-input link-input"
         placeholder="Paste script link…"
         value={draft}
-        autoFocus
+        autoFocus={grabFocus}
         onChange={(e) => setDraft(e.target.value)}
-        onBlur={save}
+        onFocus={() => setFocused(true)}
+        onBlur={() => {
+          setFocused(false)
+          save()
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
           if (e.key === 'Escape') {
@@ -67,6 +84,7 @@ export function ScriptLinkField({ value, onChange }: Props) {
         title="Edit link"
         onClick={() => {
           setDraft(value ?? '')
+          setGrabFocus(true)
           setEditing(true)
         }}
       >

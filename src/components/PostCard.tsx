@@ -1,7 +1,7 @@
 import { useDraggable } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
-import { useState } from 'react'
 import type { Post } from '../types'
+import { useSyncedField } from '../hooks/useSyncedField'
 import { ScriptLinkField } from './ScriptLinkField'
 import { FinishByField } from './FinishByField'
 
@@ -13,8 +13,8 @@ interface Props {
 
 export function PostCard({ post, onUpdate, onDelete }: Props) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: post.id })
-  const [title, setTitle] = useState(post.title)
-  const [person, setPerson] = useState(post.person)
+  const titleField = useSyncedField(post.title, (title) => onUpdate({ title }))
+  const personField = useSyncedField(post.person, (person) => onUpdate({ person }))
 
   const style = {
     transform: CSS.Translate.toString(transform),
@@ -29,26 +29,14 @@ export function PostCard({ post, onUpdate, onDelete }: Props) {
       <button type="button" className="post-delete" title="Delete post" onClick={onDelete}>
         ×
       </button>
-      <input
-        className="field-input post-title"
-        placeholder="Post title…"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        onBlur={() => title !== post.title && onUpdate({ title })}
-      />
+      <input className="field-input post-title" placeholder="Post title…" {...titleField} />
       <div className="post-row">
         <label className="post-label">Script</label>
         <ScriptLinkField value={post.script_link} onChange={(v) => onUpdate({ script_link: v })} />
       </div>
       <div className="post-row">
         <label className="post-label">Person</label>
-        <input
-          className="field-input"
-          placeholder="Who's on it?"
-          value={person}
-          onChange={(e) => setPerson(e.target.value)}
-          onBlur={() => person !== post.person && onUpdate({ person })}
-        />
+        <input className="field-input" placeholder="Who's on it?" {...personField} />
       </div>
       <div className="post-row">
         <label className="post-label">Finish by</label>

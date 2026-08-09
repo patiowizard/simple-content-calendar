@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { DndContext, type DragEndEvent, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
+import { DndContext, type DragEndEvent, PointerSensor, pointerWithin, useSensor, useSensors } from '@dnd-kit/core'
 import { usePosts } from '../hooks/usePosts'
 import { useWeeks } from '../hooks/useWeeks'
 import { buildWeekGroups, defaultWeekLabel, startOfWeek } from '../lib/dates'
@@ -44,7 +44,7 @@ export function CalendarBoard({ boardId }: Props) {
   if (loading) return <div className="board-loading">Loading calendar…</div>
 
   return (
-    <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+    <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragEnd={handleDragEnd}>
       <div className="calendar-board">
         <div className="board-header-row">
           <div className="board-header-cell board-header-cell--week">Week</div>
