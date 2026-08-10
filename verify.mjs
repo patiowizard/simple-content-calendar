@@ -394,7 +394,26 @@ async function dropOnto(grip, rowIndex, inner) {
   }
   return async () => {
     await page.mouse.up()
-    await page.waitForTimeout(2500)
+    await settle()
+  }
+}
+
+// A cascade is written one field at a time, so "the drop has finished" is a
+// number of sequential round trips, not a duration. A flat wait that held
+// locally was too short against production latency and failed the stack-drag
+// assertions there while passing here. Poll until the table stops changing
+// instead of guessing how long the network will take.
+async function settle(maxMs = 12000) {
+  const started = Date.now()
+  let previous = ''
+  let stable = 0
+  while (Date.now() - started < maxMs) {
+    await page.waitForTimeout(300)
+    const now = JSON.stringify(await layout())
+    stable = now === previous ? stable + 1 : 0
+    previous = now
+    // Three quiet reads: one is not enough between two writes of a cascade.
+    if (stable >= 3) return
   }
 }
 
