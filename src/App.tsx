@@ -7,7 +7,9 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Landing />} />
-        <Route path="/c/:boardId" element={<Board />} />
+        {/* Links minted before calendars had names. */}
+        <Route path="/c/:boardKey" element={<Board />} />
+        <Route path="/:boardKey" element={<Board />} />
       </Routes>
     </BrowserRouter>
   )

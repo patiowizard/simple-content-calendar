@@ -4,9 +4,30 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Must track --ground in index.css, or the phone's chrome frames the page
+         in a different dark than the page itself. -->
+    <meta name="theme-color" content="#1d1f1d" />
+    <meta name="description" content="A shareable content calendar. Dates are fixed slots; posts are objects you drag between them." />
     <title>Content Calendar</title>
+    <link rel="preload" href="/fonts/archivo-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/baskervville-normal.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
+    <!--
+      THESIS: A production ledger you read down a column, not a wall of cards.
+      Refuses the card grid and the seven-row merged "Week" cell it replaces.
+      OWN-WORLD: Graphite ground; one lifted paper plate ruled in hairlines;
+      a single green ramp (forest structure / moss state / sage action /
+      lichen focus); Baskervville for display, Archivo for ruled data.
+      STORY: A collaborator finds their name and their deadline in seconds,
+      and the owner reschedules by dragging one handle.
+      FIRST VIEWPORT: Serif calendar name and share pill over deep top space,
+      then the floating plate: sticky forest header row, "Week of …" caption
+      over each block of seven 33px rows.
+      FORM: Spreadsheet ledger. Brief-pinned by the owner (dark gray ground,
+      green academia, tight table) — no seed roll; a pinned direction wins.
+      FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
+    -->
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -1,6 +1,6 @@
 # Simple Content Calendar
 
-A tiny shareable content calendar. Fixed dates, draggable post cards, live sync for everyone with the link.
+A shareable content calendar, read as a table: one row per post, one post per day unless you ask for a second, dragged between days. Live for everyone with the link.
 
 ## Setup
 
@@ -12,9 +12,21 @@ A tiny shareable content calendar. Fixed dates, draggable post cards, live sync 
 
 ## How it works
 
-- Visiting `/` lets you create a new calendar, which gives you a unique link at `/c/<id>`.
-- Anyone with that link sees the same board, live — drag a card to a new date, edit a field, and it updates for everyone else looking at it (via Supabase Realtime).
-- Access is controlled entirely by the link itself (the board id is unguessable) — there's no login.
+- Visiting `/` asks you to name a calendar. The name becomes its address: "Build To Do" lives at `/build-to-do`. A name already in use is refused.
+- The board is a table with the columns Day to Post, Post, Script Link, Person and Finish Video by, grouped under a floating "Week of …" caption. Weeks start on Sunday.
+- Every day is already a row — type into one and it saves itself. Drag a row by its handle to move that post to another day; if the target day is taken, that day and the ones after it slide a day later until there's a gap. Nothing ever moves earlier.
+- A day takes a second post through the `+` at the right of its Post cell. Only that button doubles a day; a drop never does.
+- Anyone with the link sees the same board, live, via Supabase Realtime.
+- Access is controlled entirely by the link — there's no login.
+
+## Checking it works
+
+Both scripts drive real browsers and take a base URL:
+
+```
+node verify.mjs http://localhost:5173        # name, type, link, deadline, reload, drag, duplicate, 404
+node verify_sync.mjs http://localhost:5173   # two browsers: does Bob see Alice's edits?
+```
 
 ## Deploy
 

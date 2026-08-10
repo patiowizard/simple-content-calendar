@@ -1,7 +1,12 @@
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+const DAY_ABBR = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTH_NAMES = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+]
+const MONTH_FULL = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
 ]
 
 export function toISODate(date: Date): string {
@@ -22,6 +27,7 @@ export function addDays(date: Date, n: number): Date {
   return copy
 }
 
+/** Sunday is the start of the week. */
 export function startOfWeek(date: Date): Date {
   const copy = new Date(date)
   copy.setHours(0, 0, 0, 0)
@@ -46,11 +52,37 @@ function ordinal(n: number): string {
   }
 }
 
+/** "Sunday, Aug 9th" — the Day to Post column. */
 export function formatDayLabel(iso: string): string {
   const date = fromISODate(iso)
-  const dayName = DAY_NAMES[date.getDay()]
-  const month = MONTH_NAMES[date.getMonth()]
-  return `${dayName}, ${month} ${ordinal(date.getDate())}`
+  return `${DAY_NAMES[date.getDay()]}, ${MONTH_NAMES[date.getMonth()]} ${ordinal(date.getDate())}`
+}
+
+/**
+ * The two halves of the Day column's chip, kept separate because they are set
+ * differently: the weekday recedes, the date carries.
+ *
+ * Returns "Sun", never "SUN" — the chip uppercases in CSS, so a screen reader
+ * reads a word rather than spelling three letters out.
+ */
+export function dayParts(iso: string): { weekday: string; date: string } {
+  const date = fromISODate(iso)
+  return {
+    weekday: DAY_ABBR[date.getDay()],
+    date: `${MONTH_NAMES[date.getMonth()]} ${ordinal(date.getDate())}`,
+  }
+}
+
+/** "Sun, Aug 9th" — the same date where the column is narrow. */
+export function formatDayLabelShort(iso: string): string {
+  const date = fromISODate(iso)
+  return `${DAY_ABBR[date.getDay()]}, ${MONTH_NAMES[date.getMonth()]} ${ordinal(date.getDate())}`
+}
+
+/** "Week of August 9th" — the caption over each week's block of rows. */
+export function formatWeekOf(iso: string): string {
+  const date = fromISODate(iso)
+  return `Week of ${MONTH_FULL[date.getMonth()]} ${ordinal(date.getDate())}`
 }
 
 export interface WeekGroup {
@@ -75,14 +107,19 @@ export function defaultWeekLabel(weekIndex: number): string {
   return `Week ${weekIndex + 1}`
 }
 
-export type DueStatus = 'none' | 'soon' | 'late'
+export type DueStatus = 'none' | 'tomorrow' | 'today' | 'overdue'
 
+/**
+ * Deadline state for `finish_by`. Never for `post_date` — a posting slot is a
+ * plan, not a deadline. Only the color is shown; a word next to it isn't.
+ */
 export function dueStatus(finishBy: string | null, isDone: boolean): DueStatus {
   if (isDone || !finishBy) return 'none'
   const today = startOfDay(new Date())
   const target = fromISODate(finishBy)
   const diffDays = Math.round((target.getTime() - today.getTime()) / 86400000)
-  if (diffDays < 0) return 'late'
-  if (diffDays <= 1) return 'soon'
+  if (diffDays < 0) return 'overdue'
+  if (diffDays === 0) return 'today'
+  if (diffDays === 1) return 'tomorrow'
   return 'none'
 }

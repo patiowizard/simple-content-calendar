@@ -1,336 +1,2177 @@
+/* ------------------------------------------------------------------ *
+ * Green academia, after dark.
+ *
+ * A gray reading room at night: graphite ground, a plate of paper stock
+ * lifted off it, ruled in hairlines, with deep leafy green doing all the
+ * signalling. Every green in here belongs to one ramp — forest for
+ * structure, moss for state, sage for anything you can act on, lichen
+ * for the one thing that matters right now.
+ * ------------------------------------------------------------------ */
+
+/* Both faces are served from this origin. A CDN outage or a blocked request
+   would drop the whole page back to the platform sans, and the data is the
+   page. Latin subsets only; Archivo is variable, so one file covers 400-600. */
+@font-face {
+  font-family: 'Archivo';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/archivo-normal.woff2') format('woff2-variations');
+}
+
+@font-face {
+  font-family: 'Baskervville';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/baskervville-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Baskervville';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/baskervville-italic.woff2') format('woff2');
+}
+
+:root {
+  /* Ground and paper */
+  /* The ground has to read as gray, and the plate has to read as lifted off it.
+     At these levels the step is easy to lose — don't narrow it. */
+  --ground: #1d1f1d;
+  --ground-sunk: #141a15;
+  --plate: #262d26;
+  --plate-alt: #2a322a;
+  --plate-raised: #313a30;
+  --band: #17301f;
+
+  /* Two rule weights, on purpose: --line marks a block or a column boundary,
+     --line-soft marks one day off the next. One weight and the seven-row week
+     has to be inferred instead of seen. */
+  --line: #43503f;
+  --line-soft: #343d33;
+  --line-strong: #5a6b57;
+
+  /* The green ramp */
+  --forest: #1f3b2b;
+  --moss: #3f7150;
+  --sage: #8fb38a;
+  --lichen: #c2d8b6;
+  --sage-wash: rgba(143, 179, 138, 0.1);
+  --sage-wash-strong: rgba(143, 179, 138, 0.18);
+
+  /* Ink */
+  --text: #e9ebe4;
+  --text-2: #bcc4b8;
+  /* Placeholders and quiet labels sit on --plate-raised at row hover, which is
+     the lightest surface they ever land on. Tuned against that, not --plate. */
+  --text-3: #9ba492;
+
+  /* Deadline states */
+  --brass: #d9a94e;
+  --brass-wash: rgba(217, 169, 78, 0.13);
+  --rust: #e8836c;
+  --rust-wash: rgba(224, 112, 90, 0.13);
+  --done: #9ccf8f;
+
+  --radius: 13px;
+  --radius-sm: 7px;
+  --head-h: 46px;
+  --row-h: 40px;
+  /* The weekday half of the Day cell. Three tracked letters and nothing more —
+     the rest of the column is the date's, and the slack that leaves on the
+     right is what the drag handle sits in. */
+  --wd-w: 52px;
+  /* The slot the clear × sits in, on the plate's right edge. */
+  --grip-gutter: 34px;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Archivo carries the data: a gothic drawn for small sizes with real tabular
+     figures, which is most of the ink on this page. */
+  --sans: 'Archivo', ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --serif: 'Baskervville', 'Iowan Old Style', 'Hoefler Text', Palatino, Georgia, serif;
+
+  color-scheme: dark;
+  accent-color: var(--moss);
+}
+
 * {
   box-sizing: border-box;
 }
 
+html {
+  scrollbar-color: var(--line-strong) var(--ground);
+}
+
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background: #f3f4f6;
-  color: #1f2328;
+  background:
+    radial-gradient(110% 70% at 50% -12%, rgba(63, 113, 80, 0.16) 0%, transparent 60%),
+    var(--ground);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-button {
+::selection {
+  background: var(--moss);
+  color: #f2f6ef;
+}
+
+::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+}
+::-webkit-scrollbar-track {
+  background: var(--ground);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border: 3px solid var(--ground);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--moss);
+}
+
+button,
+input {
   font-family: inherit;
+  font-size: inherit;
+  color: inherit;
 }
 
-/* Landing */
+:focus-visible {
+  outline: 2px solid var(--sage);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- Buttons */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 21px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.16s var(--ease), border-color 0.16s var(--ease),
+    color 0.16s var(--ease), transform 0.16s var(--ease);
+}
+
+.btn--primary {
+  background: var(--moss);
+  border-color: #4b845d;
+  color: #f1f7ee;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.09) inset, 0 6px 16px -8px rgba(0, 0, 0, 0.8);
+}
+.btn--primary:hover:not(:disabled) {
+  background: #4a825b;
+}
+.btn--primary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.btn--primary:disabled {
+  background: var(--plate-raised);
+  border-color: var(--line);
+  color: var(--text-3);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.btn--ghost {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--text-2);
+}
+.btn--ghost:hover {
+  border-color: var(--line-strong);
+  color: var(--text);
+  background: var(--sage-wash);
+}
+
+/* ------------------------------------------------------------ Landing page */
+
 .landing {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 48px 24px 96px;
+}
+
+.landing__plate {
+  width: 100%;
+  max-width: 600px;
+  background: var(--plate);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 42px 42px 0;
+  overflow: hidden;
+  box-shadow:
+    0 1px 0 rgba(194, 216, 182, 0.06) inset,
+    0 34px 80px -34px rgba(0, 0, 0, 0.9),
+    0 2px 10px -5px rgba(0, 0, 0, 0.7);
+}
+
+.landing__plate--narrow {
+  padding-bottom: 40px;
+}
+
+.landing__plate--narrow {
+  max-width: 460px;
+  text-align: center;
+}
+
+.landing__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 22px;
+  border-radius: 10px;
+  background: var(--forest);
+  border: 1px solid #2c5039;
+  color: var(--lichen);
+}
+
+.landing__mark svg {
+  width: 20px;
+  height: 20px;
+}
+
+.landing__title {
+  margin: 0 0 11px;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 39px;
+  line-height: 1.12;
+  letter-spacing: -0.012em;
+  color: var(--text);
+}
+
+.landing__lede {
+  margin: 0 0 30px;
+  max-width: 50ch;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.landing__plate--narrow .landing__lede {
+  margin-inline: auto;
+}
+
+.landing__label {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.landing__field {
+  display: flex;
+  gap: 10px;
+}
+
+.landing__input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0 14px;
+  font-size: 15px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--ground-sunk);
+  caret-color: var(--sage);
+  transition: border-color 0.16s var(--ease), box-shadow 0.16s var(--ease);
+}
+.landing__input::placeholder {
+  color: var(--text-3);
+}
+.landing__input:hover {
+  border-color: #52604d;
+}
+.landing__input:focus {
+  outline: none;
+  border-color: var(--moss);
+  box-shadow: 0 0 0 3px var(--sage-wash);
+}
+
+.landing__hint {
+  margin: 12px 0 0;
+  font-size: 13.5px;
+  color: var(--text-3);
+}
+
+.landing__slug {
+  color: var(--sage);
+  font-variant-numeric: tabular-nums;
+}
+
+.landing__error {
+  display: flex;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(224, 112, 90, 0.35);
+  background: var(--rust-wash);
+  color: #f0b3a5;
+  font-size: 14px;
+}
+
+/* A working slice of the thing you're about to make. */
+.preview {
+  margin: 34px -42px 0;
+  border-top: 1px solid var(--line);
+  background: var(--ground-sunk);
+  font-size: 12.5px;
+  color: var(--text-2);
+  -webkit-mask-image: linear-gradient(#000 58%, rgba(0, 0, 0, 0.12));
+  mask-image: linear-gradient(#000 58%, rgba(0, 0, 0, 0.12));
+}
+
+.preview__tag {
+  margin: 0;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--text-3);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.preview__row {
+  display: grid;
+  grid-template-columns: 1.05fr 1.5fr 0.75fr 0.95fr;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.preview__row:last-child {
+  border-bottom: 0;
+}
+
+.preview__row > span {
+  padding: 7px 12px;
+  border-right: 1px solid var(--line-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview__row > span:last-child {
+  border-right: 0;
+}
+
+.preview__row--head {
+  background: var(--band);
+  color: var(--lichen);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.preview__due {
+  color: var(--rust);
+}
+
+.preview__done {
+  color: var(--done);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 10px;
+}
+
+/* -------------------------------------------------------------- Board page */
+
+.page {
+  max-width: 970px;
+  margin: 0 auto;
+  /* The side padding is the margin the two things outside the plate live in —
+     the TODAY marker on the left, the clear × on the right. Narrow it and they
+     push the page into a horizontal scroll. */
+  padding: clamp(48px, 8vh, 96px) 56px 120px;
+}
+
+.masthead {
+  margin-bottom: 26px;
+}
+
+.masthead__title {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 47px;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+
+.masthead__sub {
+  margin: 11px 0 0;
+  max-width: 62ch;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.share {
+  display: inline-flex;
+  align-items: center;
+  gap: 13px;
+  margin-top: 18px;
+  padding: 6px 7px 6px 15px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--plate);
+  cursor: pointer;
+  transition: border-color 0.16s var(--ease), background 0.16s var(--ease);
+}
+.share:hover {
+  border-color: var(--line-strong);
+  background: var(--plate-raised);
+}
+
+.share__path {
+  font-size: 14px;
+  color: var(--sage);
+  font-variant-numeric: tabular-nums;
+}
+
+.share__action {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--forest);
+  color: var(--lichen);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ------------------------------------------------------------- The sheet */
+
+.sheet {
+  /* The containing block the pocket rail hangs off. z-index stays auto, so this
+     creates no stacking context and the rail keeps competing on the page. */
+  position: relative;
+  background: var(--plate);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.035) inset,
+    0 34px 80px -34px rgba(0, 0, 0, 0.9),
+    0 4px 14px -8px rgba(0, 0, 0, 0.7);
+}
+
+.grid {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Post takes whatever the others don't. Deliberately not generous: a wide Post
+   column is mostly empty on most rows, and the owner would rather that empty
+   space sit outside the plate as page margin than inside it as a blank cell. */
+.col-day { width: 178px; }
+.col-post { width: auto; }
+.col-script { width: 104px; }
+.col-person { width: 150px; }
+/* Floor, not a preference: checkbox + gap + "Mon, Aug 10th" + matching
+   breathing room on both sides is ~159px of content — go narrower and the
+   flex box gets squeezed, eating the right-hand padding first. */
+.col-finish { width: 175px; }
+
+.grid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  height: var(--head-h);
+  padding: 0 14px;
+  text-align: left;
+  vertical-align: middle;
+  background: var(--band);
+  border-bottom: 1px solid var(--line-strong);
+  color: var(--lichen);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  /* There used to be a two-layer double rule above the cast — 2px of plate then
+     a second line-strong hairline, the ledger's device for separating column
+     names from entries. At this size it didn't read as a device; it read as a
+     stray line floating in the gap below the header, and it pushed the first
+     week caption visually away from the head. The header's own 1px bottom
+     border is the whole boundary now. */
+}
+
+/* The cast, because rows scroll under this and it should look like they do.
+   It is a gradient band and not a `box-shadow`, because the shadow of a cell
+   fades at its own left and right edges: five cells cast five shadows, and at
+   every column seam two half-strength edges met and the cast came out
+   scalloped instead of continuous. A gradient runs at full strength right up to
+   each cell's edge, so the five bands butt together into one unbroken shadow
+   across the whole header. The stops approximate the gaussian the old shadow
+   was drawing. */
+.grid thead th::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  /* Both offsets are measured from the padding box, which is inside the cell's
+     own borders. So `100%` alone would start the band on top of the header's
+     bottom rule and tint it, and `right: 0` alone would stop it 1px short of
+     the column rule — leaving a lit hairline down the cast at every seam, which
+     is the same complaint in a thinner form. */
+  right: -1px;
+  top: calc(100% + 1px);
+  height: 8px;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.42),
+    rgba(0, 0, 0, 0.17) 45%,
+    rgba(0, 0, 0, 0)
+  );
+}
+
+/* No column rule to cover here, and 1px past it is 1px past the plate. */
+.grid thead th:last-child::after {
+  right: 0;
+}
+
+.grid thead th:first-child {
+  border-top-left-radius: 12px;
+}
+.grid thead th:last-child {
+  border-top-right-radius: 12px;
+}
+
+/* ---- Week caption: floating text over a block of rows, never a cell ---- */
+
+.week-head td {
+  position: sticky;
+  top: var(--head-h);
+  z-index: 2;
+  padding: 0;
+  background: var(--plate);
+}
+
+/* Vertical padding is symmetric, and the same on every week. It used to run
+   19px over 9px, which on any week but the first put the boundary rule at the
+   top of a band of dead space and made the caption look like it was wearing a
+   forehead. The caption is one line of text between two rules; it should sit
+   in the middle of them. */
+.week-caption {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  /* Must be fully opaque: it is sticky, and day rows scroll underneath it. */
+  background: var(--plate);
+  /* Clips the leader, which runs back under the text from off to the left. */
+  overflow: hidden;
+}
+
+/* The heavier rule at a week boundary is what makes the seven-row block a
+   block at a glance rather than on inspection. */
+tbody + tbody .week-caption {
+  border-top: 1px solid var(--line-strong);
+}
+
+.week-of {
+  /* Its background has to reach the caption's own left padding, or the leader
+     shows through in the gutter to the left of the W. */
+  margin: 0 0 0 -14px;
+  padding-left: 14px;
+  /* Above the leader. Both are positioned, so without this the rule wins on
+     DOM order alone and the dots run straight through the words. */
+  position: relative;
+  z-index: 1;
+  background: var(--plate);
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 19px;
+  letter-spacing: 0.005em;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+/* The leader — a contents-list rule filling the caption's empty run, which was
+   the widest unstructured space on the page.
+
+   It is drawn *under* the whole caption, not fitted between the words: the
+   heading and the theme are painted in the plate's own colour and punch opaque
+   holes in it. That is what keeps the line unbroken on a week with no theme,
+   where the "Add a theme" ghost is transparent until hovered and only then
+   covers its stretch of it.
+
+   Two mechanics hold it in place. An empty flex item's synthesized baseline is
+   its bottom margin edge, so under the caption's `align-items: baseline` this
+   1px box sits on the text's baseline and adds nothing to the caption's height.
+   And the painted rule is the ::after, free to run back left under the text by
+   an arbitrary distance because the caption clips it — the box itself still
+   lays out normally at the end of the row.
+
+   Dotted rather than solid so it can never be read as one of the grid's own
+   hairlines. It replaces the `·` that used to separate heading from theme. */
+.week-rule {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 1px;
+}
+.week-rule::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  left: -100vw;
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--line-strong) 0 1.5px,
+    transparent 1.5px 6px
+  );
+}
+
+.week-note,
+.week-note__input {
+  position: relative;
+  z-index: 1;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 16.5px;
+  color: var(--sage);
+  /* Opaque, to mask the leader running behind it. */
+  background: var(--plate);
+  border: 0;
+  padding: 1px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+/* --sage-wash is translucent, so it cannot be the whole background here or the
+   leader shows through the tint. Composite it over the plate instead. */
+.week-note:hover {
+  background-color: var(--plate);
+  background-image: linear-gradient(var(--sage-wash), var(--sage-wash));
+  color: var(--lichen);
+}
+
+.week-note--empty {
+  opacity: 0;
+  color: var(--text-3);
+  transition: opacity 0.16s var(--ease);
+}
+.week-caption:hover .week-note--empty,
+.week-note--empty:focus-visible {
+  opacity: 1;
+}
+
+.week-note__input {
+  cursor: text;
+  min-width: 240px;
+  caret-color: var(--sage);
+  border-bottom: 1px solid var(--moss);
+  border-radius: 0;
+}
+.week-note__input:focus {
+  outline: none;
+}
+.week-note__input::placeholder {
+  color: var(--text-3);
+  font-style: italic;
+}
+
+/* --------------------------------------------------------------- Day rows */
+
+.day-row > .cell {
+  height: var(--row-h);
+  padding: 0 8px;
+  border-bottom: 1px solid var(--line-soft);
+  /* Ruled both ways — it should read as a ledger, not a list. Columns get the
+     heavier weight so the grid reads vertically first. */
+  border-right: 1px solid var(--line);
+  vertical-align: middle;
+  font-weight: 400;
+  transition: background 0.13s var(--ease), box-shadow 0.12s var(--ease);
+}
+
+.grid thead th {
+  border-right: 1px solid rgba(143, 179, 138, 0.14);
+}
+
+/* The row-action gutter is trailing space, not a column — no rule after the
+   last cell. */
+.day-row > .cell:last-child,
+.grid thead th:last-child {
+  border-right: 0;
+}
+
+tbody:last-child .day-row:last-child > .cell {
+  border-bottom: 0;
+}
+tbody:last-child .day-row:last-child > .cell:first-child {
+  border-bottom-left-radius: 12px;
+}
+tbody:last-child .day-row:last-child > .cell:last-child {
+  border-bottom-right-radius: 12px;
+}
+
+/* The stripe is a property of the day, not of the row's place in the tbody. A
+   day that holds two posts emits two rows, which under :nth-child would shift
+   the stripe of every day below it and split the pair across two bands — so the
+   class is computed from the day's index and both its rows carry the same one. */
+.day-row--band > .cell {
+  background: var(--plate-alt);
+}
+
+.day-row:hover > .cell {
+  background: var(--plate-raised);
+}
+
+/* A day already in the past is context, not work. */
+.day-row--past .cell-input,
+.day-row--past .day-slot,
+.day-row--past .finish-trigger {
+  opacity: 0.52;
+}
+.day-row--past:hover .cell-input,
+.day-row--past:hover .day-slot,
+.day-row--past:hover .finish-trigger {
+  opacity: 1;
+}
+
+.day-row--today > .cell {
+  background: rgba(143, 179, 138, 0.055);
+}
+
+.day-row--today:hover > .cell {
+  background: rgba(143, 179, 138, 0.095);
+}
+
+/* The moss hairlines bracket the day, not each of its rows. A day holding two
+   posts would otherwise get a doubled moss rule through its middle, heavier
+   than the two that mark its edges. Every row carries exactly one of the four
+   --day-* classes, so these are mutually exclusive and source order is free;
+   what matters is that they are all three classes deep, because the states
+   below have to keep winning against them. */
+.day-row--today.day-row--day-solo > .cell {
+  box-shadow: inset 0 1px 0 var(--moss), inset 0 -1px 0 var(--moss);
+}
+.day-row--today.day-row--day-top > .cell {
+  box-shadow: inset 0 1px 0 var(--moss);
+}
+.day-row--today.day-row--day-end > .cell {
+  box-shadow: inset 0 -1px 0 var(--moss);
+}
+
+/* Hovering a day's handle names everything it would take. A doubled day's first
+   row carries the day's handle, so without this the promise "this moves both" is
+   invisible until you have already committed to the drag. Only the tint — the
+   spine keeps its own colours, since the date is not what is moving.
+   Placed before the drop states below and only two classes deep, so a row that
+   is both hinted and mid-drag shows the drag. */
+.day-row--stack-hint > .cell:not(.cell--day) {
+  background: var(--sage-wash);
+}
+
+/* A drop is an insertion, so it is marked on the seam it inserts at, not by
+   flooding a row. One rule at the target row's top edge in the ramp's brightest
+   step: this is the one thing that matters while a post is in the air. The
+   inset-hairline device is the same one --today uses.
+   Written a class heavier than it needs to be, deliberately: it has to beat the
+   today bracket above on a row that is both, and box-shadow does not merge. */
+.day-row.day-row--insert-before > .cell {
+  box-shadow: inset 0 2px 0 var(--lichen);
+}
+
+/* And the rows about to be pushed a day later say so on the spine, where the
+   value that actually changes is written. (The day cell's own composite of this
+   lives with the Day column rules below — it has to win against them.) */
+.day-row--shifting .day-slot__date {
+  color: var(--lichen);
+}
+
+/* Joining is the opposite verb from inserting, so it cannot borrow the seam.
+   An insertion is a line *between* two days; a join is a post going *into* one,
+   so the day is filled and bracketed as a container — top rule on its first row,
+   bottom rule on its last, exactly the device the today bracket uses, and for
+   the same reason: the thing being outlined is the day, not the row.
+   Every row of the target carries the class; which rules it draws comes off the
+   one --day-* class it already has. Written three classes deep to match the
+   today bracket it has to beat, and the composites are restated below because
+   box-shadow does not merge. */
+.day-row.day-row--joining > .cell:not(.cell--day) {
+  background: var(--sage-wash-strong);
+}
+.day-row--joining.day-row--day-solo > .cell,
+.day-row--joining.day-row--day-top > .cell {
+  box-shadow: inset 0 2px 0 var(--lichen);
+}
+.day-row--joining.day-row--day-solo > .cell,
+.day-row--joining.day-row--day-end > .cell {
+  box-shadow: inset 0 -2px 0 var(--lichen);
+}
+.day-row--joining.day-row--day-solo > .cell {
+  box-shadow: inset 0 2px 0 var(--lichen), inset 0 -2px 0 var(--lichen);
+}
+
+/* Only the post ghosts out. The date is a fixed slot and stays put — if it
+   dimmed with the rest, grabbing a row would look like grabbing its date. */
+.day-row--dragging > .cell:not(.cell--day) {
+  opacity: 0.32;
+}
+
+/* The one authored moment: a row that just took a post settles into place. */
+@keyframes settle {
+  from { background: var(--sage-wash-strong); }
+  to { background: transparent; }
+}
+.day-row--settled > .cell:not(.cell--day) {
+  animation: settle 0.9s var(--ease);
+}
+
+/* Day column */
+
+/* The date column is not an entry in the ledger, it is the ledger's spine: a
+   fixed ladder the posts hang on. So the whole cell is a recessed surface
+   rather than another transparent cell with a value in it — it never bands with
+   the rows, never lifts on hover, and never ghosts out when a post is dragged.
+   Higher specificity than the row banding on purpose; it has to win. */
+.day-row > .cell.cell--day {
+  position: relative;
+  padding: 0;
+  text-align: left;
+  white-space: nowrap;
+  background: var(--ground-sunk);
+}
+
+/* One rung per day, however many posts hang on it. On every row but a day's
+   last, the spine's own bottom rule is dropped — the cell's recessed fill shows
+   through the transparent border — so the pair reads as one date while the
+   cells beside it keep their hairline and stay two posts. */
+.day-row--day-top > .cell.cell--day,
+.day-row--day-mid > .cell.cell--day {
+  border-bottom-color: transparent;
+}
+
+/* The rule between the two halves, drawn on the cell so it is always the full
+   row height regardless of what is in either half. */
+.day-row > .cell.cell--day::after {
+  content: '';
+  position: absolute;
+  left: var(--wd-w);
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--line);
+}
+
+/* Weekday, rule, date — both halves centred in their own. The weekday gets only
+   what three letters need; every pixel beyond that belongs to the date, and the
+   slack it leaves at the cell's right edge is the clearance the drag handle
+   needs to sit on the column rule without crowding anything.
+   Set in the column header's own type — uppercase Archivo 600, widely tracked —
+   because this reads as the table's frame, not as data. Archivo and not the
+   serif: twenty-eight dates read straight down need the tabular figures. */
+.day-slot {
+  display: grid;
+  grid-template-columns: var(--wd-w) 1fr;
+  align-items: center;
+  width: 100%;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.day-slot__wd,
+.day-slot__date {
+  text-align: center;
+  /* The tracking is trailing space on the last letter; without this the centred
+     text sits a hair to the left of true centre. */
+  text-indent: 0.11em;
+}
+
+.day-slot__wd {
+  color: var(--text-3);
+}
+
+.day-slot__date {
+  color: var(--text-2);
+}
+
+/* In the page margin, level with its row — the one thing on screen that only
+   ever needs to be true once. */
+.today-mark {
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  margin-right: 10px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: var(--forest);
+  color: var(--lichen);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.day-row--today .day-slot__date {
+  color: var(--lichen);
+}
+
+/* The spine's own states. These sit after the base rule above deliberately:
+   equal specificity, so source order is what decides. */
+.day-row--shifting > .cell.cell--day {
+  box-shadow: inset 3px 0 0 var(--moss);
+}
+.day-row--insert-before.day-row--shifting > .cell.cell--day {
+  box-shadow: inset 0 2px 0 var(--lichen), inset 3px 0 0 var(--moss);
+}
+/* The join bracket has to reach across the spine too, or the outline stops at
+   the date and the day stops reading as one container. */
+.day-row--joining.day-row--day-solo > .cell.cell--day {
+  box-shadow: inset 0 2px 0 var(--lichen), inset 0 -2px 0 var(--lichen);
+}
+.day-row--joining.day-row--day-top > .cell.cell--day {
+  box-shadow: inset 0 2px 0 var(--lichen);
+}
+.day-row--joining.day-row--day-end > .cell.cell--day {
+  box-shadow: inset 0 -2px 0 var(--lichen);
+}
+
+/* The handle sits on the rule closing this column, centred on it and opaque, so
+   on hover it covers the line rather than crowding either side of it. It is out
+   of the way until wanted and lands on a seam, not in anyone's text. */
+.day-grip-slot {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Narrower than it is tall on purpose. The six dots are a tall, thin mark —
+   ~7px of ink across against ~11.5px down — so a square button leaves the side
+   gaps visibly wider than the top and bottom ones. 24×28 puts roughly 8px of
+   clearance on all four sides of the ink. */
+.day-grip {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-3);
+  opacity: 0;
+  cursor: grab;
+  touch-action: none;
+  transition: opacity 0.15s var(--ease), color 0.15s var(--ease),
+    background 0.15s var(--ease), border-color 0.15s var(--ease);
+}
+/* Opaque the moment it appears — a transparent button centred on a hairline
+   leaves the line running straight through the six dots. */
+.day-row:hover .day-grip,
+.day-grip:focus-visible {
+  opacity: 1;
+  background: var(--plate-raised);
+  border-color: var(--line);
+}
+.day-grip:hover {
+  color: var(--lichen);
+  border-color: var(--line-strong);
+}
+.day-grip:active {
+  cursor: grabbing;
+}
+.day-grip svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* The day's own handle, on the first row of a day holding more than one post.
+   It takes the whole day, so it is drawn as two stacked cards — a second edge
+   offset behind the button — and it says how many it has taken.
+   Deliberately the same 24×28 box as the base grip: it sits on the same seam and
+   has to cover the column rule identically, so the difference between "moves
+   this post" and "moves this day" is carried by the mark, never by the
+   footprint. Growing it would push it off the seam it is centred on. */
+.day-grip--stack {
+  position: relative;
+}
+.day-grip--stack::before {
+  content: '';
+  position: absolute;
+  inset: -3px -3px 3px 3px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  transition: border-color 0.15s var(--ease);
+}
+.day-grip__count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 13px;
+  height: 13px;
+  padding: 0 3px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--plate-raised);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+  opacity: 0;
+  transition: opacity 0.15s var(--ease), color 0.15s var(--ease);
+}
+/* Revealed with the handle itself, on the same trigger and in the same step —
+   a count that appeared on its own would read as a badge on the date. */
+.day-row:hover .day-grip--stack::before,
+.day-grip--stack:focus-visible::before {
+  border-color: var(--line);
+}
+.day-row:hover .day-grip__count,
+.day-grip--stack:focus-visible .day-grip__count {
+  opacity: 1;
+}
+.day-grip--stack:hover::before {
+  border-color: var(--line-strong);
+}
+.day-grip--stack:hover .day-grip__count {
+  color: var(--lichen);
+}
+
+/* Drop here to land *in* this day instead of pushing it down.
+   It takes the `+`'s slot and its language — same box, same dashed edge, same
+   full-alpha --text-3 (never an opacity multiplier, which would put it under
+   the contrast floor). The differences are both because it exists only while a
+   post is in the air: it opens at full width immediately, since there is no
+   hover to grow it and a target you have to discover is not a target; and it is
+   inert to the pointer's own hover, since the pointer is holding something. */
+.join-pad {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: none;
+  width: 90px;
+  height: 27px;
+  padding: 0 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-3);
+  font-size: 12.5px;
+  transition: color 0.15s var(--ease), border-color 0.15s var(--ease),
+    background 0.15s var(--ease);
+}
+.join-pad svg,
+.join-pad__label {
+  flex: none;
+}
+.join-pad--over {
+  border-style: solid;
+  border-color: var(--lichen);
+  background: var(--sage-wash-strong);
+  color: var(--lichen);
+}
+
+/* Cell inputs: no chrome until you reach for them. */
+
+.cell-input {
+  width: 100%;
+  height: 30px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  caret-color: var(--sage);
+  color: var(--text);
+  font-size: 14.5px;
+  /* Inputs don't inherit weight by default, so a cell's weight would stop at
+     its <td> and the typed value would render at the platform default. */
+  font-weight: inherit;
+  transition: border-color 0.14s var(--ease), background 0.14s var(--ease);
+}
+
+/* "+ Add post" over an untouched day. Non-interactive: the input underneath is
+   still what you click, so typing starts on the first keystroke. */
+/* The grip is centred on this cell's left rule, so the title starts clear of
+   its right half. */
+.day-row > .cell--post {
+  padding-left: 20px;
+}
+
+/* A flex row so the title yields width to the + rather than the table doing it.
+   The hint stays absolutely positioned over the whole cell and is unaffected —
+   it and the + never coexist, since one belongs to a day with no post and the
+   other only to a day that has one. */
+.post-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.cell-input--post {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.post-hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-left: 10px;
+  pointer-events: none;
+  color: var(--text-3);
+  font-size: 14px;
+  transition: opacity 0.12s var(--ease), color 0.12s var(--ease);
+}
+
+.day-row:hover .post-hint {
+  color: var(--sage);
+}
+
+.cell-input:focus ~ .post-hint,
+.cell-input:not(:placeholder-shown) ~ .post-hint {
+  opacity: 0;
+}
+
+.cell-input::placeholder {
+  color: var(--text-3);
+}
+
+/* The one control on a row that adds rather than moves or removes. It is the
+   only way a day comes to hold two posts — a drop never does it — so it has to
+   be findable without ever being loud.
+   Closed it is the same quiet chip as .link-add and .finish-trigger--empty: a
+   dashed edge on no fill at all, ink at full alpha in --text-3, never a
+   multiplied opacity — three empty-state controls, one treatment. Opening, it
+   grows leftward out of the cell's right edge and the title gives up exactly
+   that width, so nothing outside this cell moves and no column shifts. */
+.extra-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  width: 27px;
+  height: 27px;
+  padding: 0 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-3);
+  font-size: 12.5px;
+  opacity: 0;
+  cursor: pointer;
+  transition: width 0.17s var(--ease), opacity 0.15s var(--ease), color 0.15s var(--ease),
+    border-color 0.15s var(--ease);
+}
+
+/* Neither part may be squeezed by the width transition — the icon would go oval
+   and the label would reflow rather than slide out from behind it. */
+.extra-add svg,
+.extra-add__label {
+  flex: none;
+}
+
+.extra-add__label {
+  opacity: 0;
+  transition: opacity 0.13s var(--ease);
+}
+
+/* Two reveals, and they are different things. The row's hover says the control
+   exists; the control's own hover says what it does. */
+.day-row:hover .extra-add,
+.extra-add:focus-visible {
+  opacity: 1;
+}
+
+.extra-add:hover,
+.extra-add:focus-visible {
+  width: 90px;
+  border-style: solid;
+  border-color: var(--moss);
+  color: var(--lichen);
+}
+
+.extra-add:hover .extra-add__label,
+.extra-add:focus-visible .extra-add__label {
+  opacity: 1;
+}
+
+.cell-input:hover {
+  border-color: var(--line);
+}
+
+.cell-input:focus {
+  outline: none;
+  border-color: var(--moss);
+  background: var(--ground-sunk);
+  box-shadow: 0 0 0 3px var(--sage-wash);
+}
+
+/* Every cell reads at one normal weight; the person column is the single
+   exception, so "who" is what the eye finds when scanning the table. */
+.day-row > .cell--person {
+  font-weight: 700;
+}
+
+.person-cell {
+  position: relative;
+  display: block;
+}
+
+/* A clipped value, floated over the row on hover. It grows to the right out of
+   its own cell rather than widening the column, so nothing under the cursor
+   moves. Only rendered when the text is actually clipped — see PersonField. */
+.person-full {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  min-width: 100%;
+  width: max-content;
+  max-width: 320px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--plate-raised);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.4);
+  color: var(--text);
+  font-size: 14.5px;
+  pointer-events: none;
+}
+
+/* Once you're typing, the caret and the real input win. */
+.person-cell:focus-within .person-full {
+  display: none;
+}
+
+.cell-input--date {
+  height: 27px;
+  padding: 0 5px;
+  font-size: 13.5px;
+}
+
+/* Script link */
+
+.link-actions {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+
+.day-row > .cell--script {
+  text-align: center;
+}
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sage);
+  cursor: pointer;
+  transition: background 0.14s var(--ease), color 0.14s var(--ease), border-color 0.14s var(--ease);
+}
+.icon-btn:hover {
+  background: var(--sage-wash);
+  border-color: var(--line-strong);
+  color: var(--lichen);
+}
+.icon-btn--confirmed {
+  color: var(--done);
+}
+.icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* One language for an empty optional cell: a quiet chip, full-strength on
+   hover. Recessive by colour and weight, never by opacity — a multiplied alpha
+   composites its own label below the contrast floor, and on touch these never
+   get a hover state to recover in.
+   No fill, so the chip reads as an outline waiting to be filled rather than a
+   second surface inside the cell — the same as .finish-trigger--empty beside
+   it. --text-3 is tuned against --plate-raised, the lightest thing a row ever
+   becomes, so dropping the fill costs no contrast. */
+.link-add {
+  height: 27px;
+  padding: 0 11px;
+  /* Two words in a 84px column wrap to two lines and burst a 40px row. */
+  white-space: nowrap;
+  border: 1px dashed var(--line-strong);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 12.5px;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: color 0.14s var(--ease), border-color 0.14s var(--ease), background 0.14s var(--ease);
+}
+.day-row:hover .link-add,
+.link-add:hover,
+.link-add:focus-visible {
+  color: var(--lichen);
+  border-color: var(--moss);
+  border-style: solid;
+}
+
+/* Finish Video by */
+
+.finish-by {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 3px 7px;
+  border-radius: 7px;
+}
+
+/* The pill shrink-wraps to its content (see .finish-by), so it has to be
+   centered by the cell around it or it just hugs the left edge. Relative
+   because the clear × (.row-clear-slot) anchors off this cell, the same way
+   the grip anchors off .cell--day — it's the true last column now. */
+.day-row > .cell--finish {
+  position: relative;
+  text-align: center;
+}
+
+.finish-by--today,
+.finish-by--tomorrow {
+  background: var(--brass-wash);
+  box-shadow: inset 0 0 0 1px rgba(217, 169, 78, 0.28);
+}
+.finish-by--overdue {
+  background: var(--rust-wash);
+  box-shadow: inset 0 0 0 1px rgba(224, 112, 90, 0.32);
+}
+
+.done-box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--ground-sunk);
+  color: transparent;
+  cursor: pointer;
+  transition: background 0.14s var(--ease), border-color 0.14s var(--ease);
+}
+.done-box:hover {
+  border-color: var(--moss);
+}
+.done-box--on {
+  background: var(--moss);
+  border-color: #4d8760;
+  color: #f2f7ef;
+}
+
+.done-box svg {
+  width: 14px;
+  height: 14px;
+}
+
+
+.done-flag {
+  color: var(--done);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.finish-trigger {
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.14s var(--ease), color 0.14s var(--ease);
+}
+.finish-trigger:hover {
+  border-color: var(--line-strong);
+  color: var(--lichen);
+}
+.finish-trigger--empty {
+  color: var(--text-3);
+  border-style: dashed;
+  border-color: var(--line-strong);
+}
+.day-row:hover .finish-trigger--empty,
+.finish-trigger--empty:focus-visible {
+  color: var(--lichen);
+  border-style: solid;
+  border-color: var(--moss);
+}
+
+
+/* Row actions */
+
+/* Centred on the rule closing the Due date column — the plate's own right edge —
+   mirroring the grip on the Day│Post seam. Both row controls live on a rule, so
+   they read as belonging to the grid rather than floating beside it. Anchored
+   off .cell--finish (see above). */
+.row-clear-slot {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: var(--grip-gutter);
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Same chrome as .day-grip, for the same reason: it is centred on a rule, so it
+   has to go opaque the moment it appears or the line runs straight through the
+   ×. Square here because the × is square ink — 26px leaves the same ~8px of
+   clearance on all four sides that the grip's 24×28 does. */
+.row-clear {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-3);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 0.14s var(--ease), color 0.14s var(--ease),
+    background 0.14s var(--ease), border-color 0.14s var(--ease);
+}
+.day-row:hover .row-clear,
+.row-clear:focus-visible {
+  opacity: 1;
+  background: var(--plate-raised);
+  border-color: var(--line);
+}
+/* Destructive control, so hover swaps the neutral plate for the rust wash
+   rather than just deepening the border the way the grip does. */
+.row-clear:hover {
+  color: var(--rust);
+  background: var(--rust-wash);
+  border-color: rgba(224, 112, 90, 0.42);
+}
+
+/* The popout that offers parking instead of deleting.
+   It opens rightward, out into the margin and toward the pocket it sends the
+   post to — so the gesture points at its destination. That margin is also the
+   pocket's rail, so this sits a step above it (the rail is 5) and wins both the
+   paint and the click wherever the closed tab happens to be scrolled to.
+   Revealed by hovering anywhere in the slot rather than the × itself, so the
+   cursor can travel from the × onto the button without the target vanishing
+   underneath it; `visibility` rather than opacity alone, so it takes no clicks
+   while hidden. */
+.row-park-out {
+  position: absolute;
+  left: calc(100% - 2px);
+  top: 50%;
+  transform: translateY(-50%);
+  padding-left: 6px;
+  z-index: 6;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.12s var(--ease), visibility 0.12s var(--ease);
+}
+.row-clear-slot:hover .row-park-out,
+.row-clear-slot:focus-within .row-park-out {
+  visibility: visible;
+  opacity: 1;
+}
+/* The slot is transformed, which makes it a stacking context — so the popout's
+   own z-index is measured inside it and would still land under the pocket. The
+   lift has to happen here, and only while the popout is out, or the × would sit
+   over the pocket tab at all times. */
+.row-clear-slot:hover,
+.row-clear-slot:focus-within {
+  z-index: 6;
+}
+
+/* Quiet in the same language as the other empty-state chips: full-alpha
+   --text-3 on a real fill, never a multiplied opacity. Opaque because it
+   floats over the row's own text. */
+.row-park {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--plate-raised);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: color 0.14s var(--ease), border-color 0.14s var(--ease);
+}
+/* Set apart from the verb the way the column headers are set apart from their
+   data — it is a connective, not part of the action. */
+.row-park__or {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  opacity: 0.75;
+}
+.row-park:hover,
+.row-park:focus-visible {
+  color: var(--lichen);
+  border-color: var(--moss);
+}
+
+/* Drag chip */
+
+/* dnd-kit sizes the overlay to the dragged row, which is table-width. The chip
+   has to shrink itself or it smears the whole way across the page. */
+.drag-chip {
+  display: inline-flex;
+  width: max-content;
+  max-width: 460px;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 13px 7px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--moss);
+  background: var(--plate-raised);
+  color: var(--text);
+  font-size: 14.5px;
+  box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.95);
+  cursor: grabbing;
+  rotate: -1.1deg;
+}
+.drag-chip svg {
+  color: var(--sage);
+}
+.drag-chip__title {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.drag-chip__person {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--forest);
+  color: var(--lichen);
+  font-size: 11px;
+}
+.drag-chip__from {
+  /* --text-3 is under the contrast floor on --plate-raised; this sits on it. */
+  color: var(--text-2);
+  font-size: 11.5px;
+}
+
+/* ------------------------------------------------------------ Pocket */
+
+/* Somewhere for a post to be that isn't a day.
+   It hangs off the *table's* right edge, not the window's: a rail spanning the
+   sheet, with a sticky dock inside it. That pairing is what makes it hold still
+   while the calendar scrolls past — the standing-fact treatment the header band
+   gets, moved to the other axis — while still stopping when the table stops. A
+   viewport-pinned drawer keeps travelling over the footer and the page margin
+   and stops reading as part of the board.
+   The rail is a zero-width anchor on the plate's edge, and every state grows
+   rightward out of it, welded to the table. It is pointer-transparent; only the
+   painted surfaces take pointer events.
+   z-index 5 clears everything the document authors (the person popover, at 4,
+   is the previous ceiling) and stays well under dnd-kit's portalled overlay. */
+.pocket {
+  position: absolute;
+  left: 100%;
+  /* Starts one pixel above the header's lower edge, so the pocket's own top
+     border lands exactly on the header's bottom rule and continues it out past
+     the plate. Everything inside then begins on the same line the first week
+     caption begins on, and the panel's rows can line up with the day rows tick
+     for tick. It sticks at the same offset the captions use, so it travels as
+     one of them rather than cutting across the column names. */
+  top: calc(var(--head-h) - 1px);
+  bottom: 0;
+  width: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+.pocket__dock {
+  position: sticky;
+  top: calc(var(--head-h) - 1px);
+}
+.pocket__tab,
+.pocket__panel {
+  pointer-events: auto;
+}
+
+/* Growing rightward needs room to the right, and the page is a fixed 970px
+   column centred in the window, so how much there is depends on the window.
+   The plate's right edge sits at `50vw + 429px` (half the window, plus half the
+   page column, less its 56px padding), which leaves `50vw - 443px` of clear
+   ground beside it once a 14px breathing gap is kept.
+   So each state's left margin is `min(0px, available - its width)`: zero
+   whenever it fits — flush to the table, opening outward, which is the intent —
+   and otherwise exactly the shortfall, sliding it back over the table by the
+   least amount that keeps the document off a horizontal scrollbar. It slides
+   rather than snapping at a breakpoint, so there is no width where the drawer
+   suddenly changes which way it opens. */
+
+/* Closed, it is a sliver: a chevron on a recessed edge, quiet by colour rather
+   than by alpha so it is still legible where it sits and still reachable on a
+   finger. It should read as a seam in the page, not a control asking for
+   attention — the board is what you came to look at. */
+/* 51px is the week caption's 50px band plus the shared rule above it, so the
+   sliver fills exactly what the "Week of August 9th" line occupies and both its
+   rules run straight into the caption's. No left border and square left corners:
+   it is welded to the plate, not parked beside it. */
+.pocket__tab {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 100vh;
-  gap: 14px;
-  text-align: center;
-  padding: 20px;
-}
-
-.landing h1 {
-  margin: 0;
-}
-
-.landing p {
-  max-width: 420px;
-  color: #555;
-  margin: 0;
-}
-
-.create-btn {
-  padding: 12px 26px;
-  font-size: 16px;
-  border-radius: 8px;
-  border: none;
-  background: #2563eb;
-  color: white;
-  cursor: pointer;
-}
-
-.create-btn:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.board-loading,
-.not-found {
-  padding: 60px 20px;
-  text-align: center;
-}
-
-/* Board */
-.calendar-board {
-  max-width: 900px;
-  margin: 0 auto;
-  background: white;
-  min-height: 100vh;
-  border-left: 1px solid #ddd;
-  border-right: 1px solid #ddd;
-}
-
-.board-header-row {
-  display: flex;
-  position: sticky;
-  top: 0;
-  background: white;
-  border-bottom: 2px solid #333;
-  font-weight: 600;
-  z-index: 5;
-}
-
-.board-header-cell {
-  padding: 10px 12px;
-}
-
-.board-header-cell--week {
-  width: 150px;
-  flex-shrink: 0;
-  border-right: 2px solid #333;
-}
-
-.week-group {
-  display: flex;
-  border-bottom: 2px solid #333;
-}
-
-.week-label {
-  width: 150px;
-  flex-shrink: 0;
-  border-right: 2px solid #333;
-  background: #fafafa;
-  display: flex;
-  padding: 8px;
-}
-
-.week-label__input {
-  width: 100%;
-  border: none;
-  background: transparent;
-  font-weight: 600;
-  font-size: 14px;
-  resize: none;
-  min-height: 60px;
-  font-family: inherit;
-}
-
-.week-label__input:focus {
-  outline: 1px solid #bbd4ff;
-}
-
-.week-days {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.date-slot {
-  display: flex;
-  gap: 12px;
-  padding: 10px 12px;
-  border-bottom: 1px solid #e5e7eb;
-  min-height: 52px;
-}
-
-.date-slot--today {
-  background: #eef6ff;
-}
-
-.date-slot--over {
-  background: #d7ebff;
-}
-
-.date-slot__date {
-  width: 170px;
-  flex-shrink: 0;
-  padding-top: 6px;
-  font-weight: 500;
-  font-size: 13px;
-  color: #333;
-}
-
-.date-slot__content {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.add-post-btn {
-  opacity: 0;
-  align-self: flex-start;
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  border: 1px dashed #999;
-  background: transparent;
-  color: #666;
-  cursor: pointer;
-  transition: opacity 0.15s;
-  font-size: 16px;
-  line-height: 1;
-}
-
-.date-slot:hover .add-post-btn {
-  opacity: 1;
-}
-
-.post-card {
-  position: relative;
-  border: 1px solid #e0e0e0;
-  border-radius: 8px;
-  padding: 10px 30px 8px 26px;
-  background: white;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-}
-
-.drag-handle {
-  position: absolute;
-  left: 4px;
-  top: 10px;
-  opacity: 0;
-  cursor: grab;
-  color: #999;
-  transition: opacity 0.15s;
-  user-select: none;
-  font-size: 14px;
-  touch-action: none;
-}
-
-.post-card:hover .drag-handle {
-  opacity: 1;
-}
-
-.post-delete {
-  position: absolute;
-  right: 4px;
-  top: 4px;
-  opacity: 0;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  font-size: 16px;
-  color: #999;
-  transition: opacity 0.15s;
-  line-height: 1;
-}
-
-.post-card:hover .post-delete {
-  opacity: 1;
-}
-
-.post-title {
-  font-weight: 600;
-  font-size: 14px;
-  width: 100%;
-  margin-bottom: 4px;
-}
-
-.field-input {
-  border: 1px solid transparent;
-  border-radius: 4px;
-  padding: 4px 6px;
-  font-size: 13px;
-  background: transparent;
-  font-family: inherit;
-}
-
-.field-input:hover,
-.field-input:focus {
-  border-color: #d0d0d0;
-  outline: none;
-}
-
-.post-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 2px;
-}
-
-.post-label {
-  width: 56px;
-  flex-shrink: 0;
-  color: #888;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-
-.link-input {
-  flex: 1;
-}
-
-.link-buttons {
-  display: flex;
-  gap: 4px;
-}
-
-.icon-btn {
-  border: 1px solid #ddd;
-  background: white;
-  border-radius: 4px;
-  width: 26px;
-  height: 26px;
-  cursor: pointer;
-  font-size: 13px;
-  line-height: 1;
-}
-
-.icon-btn:hover {
-  background: #f2f2f2;
-}
-
-.finish-by {
-  display: flex;
-  align-items: center;
   gap: 6px;
-  padding: 2px 6px;
-  border-radius: 5px;
-}
-
-.finish-by--soon {
-  background: #fff3c4;
-}
-
-.finish-by--late {
-  background: #ffd6d6;
-}
-
-.date-input {
-  background: transparent;
-}
-
-.done-badge {
-  font-weight: 700;
-  color: #2e7d32;
-  font-size: 12px;
-  letter-spacing: 0.04em;
-}
-
-.done-toggle {
-  width: 20px;
-  height: 20px;
-  border-radius: 4px;
-  border: 1px solid #bbb;
-  background: white;
+  width: 26px;
+  height: 51px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-left: none;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--ground-sunk);
+  color: var(--text-3);
   cursor: pointer;
-  font-size: 12px;
-  line-height: 1;
-  flex-shrink: 0;
+  transition: color 0.16s var(--ease), background 0.16s var(--ease),
+    border-color 0.16s var(--ease);
+}
+.pocket__tab svg {
+  width: 16px;
+  height: 16px;
+}
+.pocket__tab:hover {
+  color: var(--lichen);
+  border-color: var(--line-strong);
+  background: var(--plate);
 }
 
-.done-toggle--on {
-  background: #2e7d32;
-  color: white;
-  border-color: #2e7d32;
+/* Armed. Collision detection is pointerWithin — it tests the cursor against the
+   droppable's real rectangle — so a 26px sliver would be a target you have to
+   aim at rather than throw at. The moment a drag starts the tab grows into
+   something you can hit and says what it is. */
+.pocket--armed .pocket__tab {
+  flex-direction: row;
+  gap: 9px;
+  width: 156px;
+  margin-left: min(0px, calc(50vw - 599px));
+  color: var(--lichen);
+  border-color: var(--moss);
+  background: var(--plate);
 }
-
-.load-more-btn {
+.pocket__tab-label {
+  display: none;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+.pocket--armed .pocket__tab-label {
   display: block;
-  margin: 20px auto;
-  padding: 8px 18px;
-  border-radius: 6px;
-  border: 1px solid #ccc;
-  background: white;
+}
+
+.pocket__count {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--forest);
+  color: var(--lichen);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Open, it is an extension of the sheet, not a second one — one plate per view.
+   It unfolds out of the tab's own edge, keeping the same weld to the plate, so
+   the drawer reads as the table growing a compartment rather than as a card
+   that happens to be nearby. No cast: a shadow would peel it back off the plate
+   it is welded to, and the rule that separation inside the sheet is a hairline
+   and never a shadow already covers this. The border and the fill do the work. */
+.pocket__panel {
+  display: flex;
+  flex-direction: column;
+  width: 244px;
+  margin-left: min(0px, calc(50vw - 687px));
+  max-height: calc(100vh - var(--head-h) - 28px);
+  border: 1px solid var(--line);
+  border-left: none;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--plate);
+  overflow: hidden;
+}
+
+/* Exactly the week caption's band, so the panel's title sits level with "Week
+   of August 9th" and its lower rule is the caption's own rule carried across. */
+.pocket__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 50px;
+  padding: 0 9px 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+.pocket__label {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.pocket__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  width: 25px;
+  height: 25px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: none;
+  color: var(--text-3);
   cursor: pointer;
+  transition: color 0.16s var(--ease), background 0.16s var(--ease),
+    border-color 0.16s var(--ease);
+}
+.pocket__close svg {
+  width: 16px;
+  height: 16px;
+}
+.pocket__close:hover {
+  color: var(--lichen);
+  background: var(--sage-wash);
+  border-color: var(--line-strong);
+}
+
+/* One row tall, like everything else in here. It is a message rather than a
+   control, so it does not take the dashed quiet-chip treatment — that idiom
+   belongs to empty cells you can click, and a dashed box would also be the one
+   thing in the panel not sitting on the grid. */
+.pocket__empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--row-h);
+  margin: 0;
+  padding: 0 12px;
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+
+.pocket__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+/* A name and something to grab it by. Everything else the post carries is
+   still there; none of it helps you decide what to schedule next.
+   One --row-h tall and separated by the same --line-soft hairline the day rows
+   use, so a parked post sits on exactly the ruling a scheduled one would. */
+.pocket-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: var(--row-h);
+  padding: 0 5px 0 3px;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--text);
+  font-size: 14px;
+  transition: background 0.13s var(--ease);
+}
+.pocket-item:last-child {
+  border-bottom: 0;
+}
+.pocket-item:hover {
+  background: var(--plate-raised);
+}
+.pocket-item--dragging {
+  opacity: 0.32;
+}
+.pocket-item__title {
+  flex: 1;
+  /* Without this the flex item refuses to shrink below its text and the ellipsis
+     never engages — the × gets pushed off the panel instead. */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Deleting is the one unrecoverable act in the pocket, so it waits for hover the
+   way the day row's clear × does — while the grip beside it stays visible,
+   because dragging back out is what the drawer is for. */
+.pocket-item__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  opacity: 0;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: none;
+  color: var(--text-3);
+  cursor: pointer;
+  transition: opacity 0.14s var(--ease), color 0.14s var(--ease),
+    background 0.14s var(--ease), border-color 0.14s var(--ease);
+}
+.pocket-item__clear svg {
+  width: 15px;
+  height: 15px;
+}
+.pocket-item:hover .pocket-item__clear,
+.pocket-item__clear:focus-visible {
+  opacity: 1;
+}
+.pocket-item__clear:hover {
+  color: var(--rust);
+  background: var(--rust-wash);
+  border-color: rgba(224, 112, 90, 0.42);
+}
+
+/* Unlike the row grip this never hides, because there is no row to hover: the
+   panel is already the deliberate act of opening it. */
+.pocket-item__grip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 22px;
+  height: 26px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: none;
+  color: var(--text-3);
+  cursor: grab;
+  touch-action: none;
+  transition: color 0.15s var(--ease), border-color 0.15s var(--ease);
+}
+.pocket-item__grip svg {
+  width: 18px;
+  height: 18px;
+}
+.pocket-item__grip:hover {
+  color: var(--lichen);
+  border-color: var(--line-strong);
+}
+.pocket-item__grip:active {
+  cursor: grabbing;
+}
+
+/* The same 2px lichen a day row promises at its seam — here on the welded edge,
+   so the join to the table is what lights up. */
+.pocket--over .pocket__tab {
+  color: var(--lichen);
+  border-color: var(--moss);
+  background: var(--plate);
+  box-shadow: inset 2px 0 0 var(--lichen);
+}
+.pocket--over .pocket__panel {
+  border-color: var(--moss);
+  box-shadow: inset 2px 0 0 var(--lichen);
+}
+
+/* Footer */
+
+.sheet-foot {
+  display: flex;
+  justify-content: center;
+  margin-top: 22px;
+}
+
+/* Loading */
+
+.sheet--loading {
+  padding: 14px;
+  display: grid;
+  gap: 9px;
+}
+
+.skeleton-row {
+  height: 32px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, var(--plate-alt), var(--plate-raised), var(--plate-alt));
+  background-size: 220% 100%;
+  animation: shimmer 1.5s linear infinite;
+}
+
+@keyframes shimmer {
+  from { background-position: 140% 0; }
+  to { background-position: -40% 0; }
+}
+
+/* ------------------------------------------------------------ Touch input */
+
+/* Nothing here reveals on hover, because nothing here hovers. Every control
+   that fades in on a mouse has to be permanently reachable on a finger — at a
+   chosen colour, not a multiplied alpha, since there is no hover state left to
+   recover the contrast in. */
+@media (hover: none) {
+  .day-grip,
+  .row-clear,
+  .extra-add,
+  .pocket-item__clear,
+  .week-note--empty {
+    opacity: 1;
+    color: var(--text-3);
+  }
+  /* Permanently open, because its closed form is a bare + that would never get
+     the hover that explains it. At 27px the icon alone is also under the touch
+     target the rest of this block assumes. */
+  .extra-add {
+    width: 90px;
+  }
+  .extra-add__label {
+    opacity: 1;
+  }
+  /* Both sit centred on a rule, and the fill that covers it is otherwise only
+     applied by .day-row:hover — which never fires here. */
+  .day-grip,
+  .row-clear {
+    background: var(--plate-raised);
+    border-color: var(--line);
+    transform: none;
+  }
+  /* The count is the only thing telling these two handles apart on touch —
+     there is no hover here to light the day's rows, and no --stack-hint. */
+  .day-grip__count {
+    opacity: 1;
+  }
+  /* The unschedule popout is the one control here with no touch form: it hangs
+     off a hover, and permanently opening it would put a labelled button over
+     the row's text on every filled row. Parking stays a drag on touch. */
+  .row-park-out {
+    display: none;
+  }
+  .day-grip--stack::before {
+    border-color: var(--line);
+  }
+}
+
+/* ------------------------------------------------------------ Responsive */
+
+/* The spine is already a date's compact form, so there is no long-to-short swap
+   to make here — only the columns narrow. */
+@media (max-width: 1180px) {
+  .col-day { width: 152px; }
+  .col-person { width: 140px; }
+  .col-finish { width: 172px; }
+}
+
+/* The grip needs no fallback: it lives on a rule inside the plate at every
+   width. The other two are outside the plate, and below this there is no margin
+   left to hold them. */
+@media (max-width: 900px) {
+  .page {
+    padding-inline: 16px;
+  }
+  /* The pocket is desktop-only, decided by the owner. Below here the right
+     margin is gone, so a pinned tab would sit on top of the clear × — and
+     dragging a row to a screen edge on a finger is a poor gesture anyway.
+     Parked posts still exist and still sync; they just aren't reachable from a
+     phone, which is the accepted cost. */
+  .pocket {
+    display: none;
+  }
+  /* TODAY takes the weekday's half of the spine — on the one row where the word
+     is true, the weekday is the part you can already infer from the date. */
+  .day-row--today .day-slot__wd {
+    visibility: hidden;
+  }
+  .today-mark {
+    right: auto;
+    left: 0;
+    top: 4px;
+    bottom: 4px;
+    width: var(--wd-w);
+    display: grid;
+    place-items: center;
+    margin-right: 0;
+    border-radius: 0;
+    transform: none;
+  }
+  /* Goes with the pocket: below here there is nowhere for a parked post to be
+     seen, so offering to park one would be a one-way door. */
+  .row-park-out {
+    display: none;
+  }
+  .row-clear-slot {
+    left: auto;
+    right: 0;
+    width: 32px;
+    transform: translateY(-50%);
+    justify-content: center;
+  }
+}
+
+@media (max-width: 760px) {
+  .page {
+    padding: 40px 14px 80px;
+  }
+  .masthead__title {
+    font-size: 33px;
+  }
+  /* The scroller is the inner wrapper, never .sheet itself: the fade has to
+     dissolve the table's right edge, not the plate's own border and corner. */
+  .sheet {
+    overflow: hidden;
+  }
+  .sheet__scroll {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    /* The only thing telling a thumb there is more sheet over there. Switched
+       off by --end once there isn't. */
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), rgba(0, 0, 0, 0.22));
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), rgba(0, 0, 0, 0.22));
+  }
+  .sheet__scroll--end {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .grid {
+    /* Every column has to stay readable; the sheet scrolls sideways instead of
+       crushing Post, the column people actually read. */
+    min-width: 734px;
+  }
+  .col-day { width: 146px; }
+  .col-post { width: 238px; }
+  .col-script { width: 84px; }
+  .col-person { width: 108px; }
+  .col-finish { width: 172px; }
+  .week-head td {
+    position: static;
+  }
+  /* Relative rather than static: the header no longer sticks at this width, but
+     its ::after cast is absolutely positioned and needs the cell to stay its
+     containing block, or it escapes to `.sheet` and lands at the plate's top. */
+  .grid thead th {
+    position: relative;
+  }
+
+  /* Scrolling sideways must never cost you the date you're looking at. The
+     spine is already one opaque surface at every row state, so pinning it needs
+     nothing pre-composited the way the banded cells once did. */
+  .grid thead th:first-child,
+  .day-row > .cell.cell--day {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    border-right: 1px solid var(--line);
+  }
+  .grid thead th:first-child {
+    z-index: 2;
+    background: var(--band);
+  }
+  .landing__plate {
+    padding: 30px 22px 0;
+  }
+  .landing__plate--narrow {
+    padding-bottom: 28px;
+  }
+  .preview {
+    margin-inline: -22px;
+    grid-template-columns: none;
+  }
+  .preview__row {
+    grid-template-columns: 1fr 1.3fr 0.8fr;
+  }
+  .preview__row > span:last-child {
+    display: none;
+  }
+  .preview__row > span:nth-child(3) {
+    border-right: 0;
+  }
+  .landing__field {
+    flex-direction: column;
+  }
+  .landing__field .btn {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }

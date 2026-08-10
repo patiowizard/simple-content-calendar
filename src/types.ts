@@ -1,6 +1,8 @@
 export interface Board {
   id: string
   name: string
+  /** What the creator typed, verbatim. Null on boards made before it was stored. */
+  title: string | null
   created_at: string
 }
 
@@ -14,7 +16,9 @@ export interface Week {
 export interface Post {
   id: string
   board_id: string
-  post_date: string // ISO yyyy-mm-dd
+  /** ISO yyyy-mm-dd, or null when the post is unscheduled — parked in the pocket. */
+  post_date: string | null
+  /** Order among the posts sharing a day. While parked, order within the pocket. */
   position: number
   title: string
   script_link: string | null
