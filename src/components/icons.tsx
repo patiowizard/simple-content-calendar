@@ -85,11 +85,25 @@ export function CalendarIcon({ className }: IconProps) {
   )
 }
 
-export function LeafIcon({ className }: IconProps) {
+/**
+ * The product mark, and the only one — chosen over a grin and a lotus on
+ * 2026-08-10. A calendar frame with a face in the page below the header rule:
+ * two dot eyes and a smile, the `:)` emoticon turned upright. Two dots and an
+ * arc are all that survives at the 22px the banner draws it, which is what
+ * settled it. The interior window runs y 6.9 → 13.25, optical centre near
+ * (8, 10.2).
+ *
+ * It is the one icon here that is a logo rather than something the interface
+ * points at, so it stands loose beside the wordmark — never on a tile.
+ */
+export function MarkSmileIcon({ className }: IconProps) {
   return (
     <svg {...base} className={className}>
-      <path d="M13.2 2.8c.6 5.2-1.7 8.4-5.3 9.1-2.3.5-4.1-.7-4.5-2.6-.5-2.6 1.6-4 4-4.3 2.2-.3 4.4-.7 5.8-2.2Z" />
-      <path d="M11 5.2C8 6.4 5.1 8.9 3.4 13.2" />
+      <rect x="2.75" y="3.75" width="10.5" height="9.5" rx="1.6" />
+      <path d="M2.75 6.9h10.5M5.6 2.4v2.4M10.4 2.4v2.4" />
+      <circle cx="6.2" cy="9.2" r="0.72" fill="currentColor" stroke="none" />
+      <circle cx="9.8" cy="9.2" r="0.72" fill="currentColor" stroke="none" />
+      <path d="M6 10.85c.55 1.05 3.45 1.05 4 0" />
     </svg>
   )
 }

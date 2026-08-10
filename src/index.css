@@ -229,6 +229,7 @@ input {
   background: var(--plate);
   border: 1px solid var(--line);
   border-radius: var(--radius);
+  /* No bottom padding: the example strip bleeds to the plate's own edge. */
   padding: 42px 42px 0;
   overflow: hidden;
   box-shadow:
@@ -238,30 +239,48 @@ input {
 }
 
 .landing__plate--narrow {
-  padding-bottom: 40px;
-}
-
-.landing__plate--narrow {
   max-width: 460px;
+  padding-bottom: 40px;
   text-align: center;
 }
 
-.landing__mark {
-  display: inline-flex;
+/* The logo is one object: mark and wordmark on a line, close enough that the
+   gap between them is smaller than the space either would need on its own. The
+   mark stands loose — it is a logo, not a button, and boxing it made it read as
+   an app icon dropped onto the page rather than part of the name. It sits a
+   hair above the wordmark's box centre because the descender in "post" drags
+   that centre below the letters' own optical middle. */
+.lockup {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  margin-bottom: 22px;
-  border-radius: 10px;
-  background: var(--forest);
-  border: 1px solid #2c5039;
-  color: var(--lichen);
+  gap: 11px;
+  margin: 0 0 20px;
+  color: var(--text);
 }
 
-.landing__mark svg {
-  width: 20px;
-  height: 20px;
+.lockup__mark {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  color: var(--lichen);
+  /* Box centre is not optical centre here: "when2post" is all lowercase with a
+     descender, so its visual mass sits well below the line box's middle. The
+     mark drops to the x-height band to sit with the letters instead of above
+     them. */
+  transform: translateY(4px);
+}
+
+/* The Display step, the same one the board's masthead uses — the landing page's
+   subject is the product's name exactly as a board's subject is the calendar's.
+   It is deliberately not a size of its own: the point of this hero is that it
+   has fewer steps than it used to, and inventing one to sit between Display and
+   Headline would undo that. */
+.lockup__word {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 47px;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
 }
 
 .landing__title {
@@ -274,8 +293,12 @@ input {
   color: var(--text);
 }
 
+/* Below the logo there is exactly one type size. What it is and what it costs
+   you are two lines of the same body step, separated by ink alone — the page
+   was reading as five competing sizes in two faces, and the fix was to stop
+   giving each line its own. */
 .landing__lede {
-  margin: 0 0 30px;
+  margin: 0;
   max-width: 50ch;
   color: var(--text-2);
   font-size: 15px;
@@ -287,14 +310,17 @@ input {
   margin-inline: auto;
 }
 
-.landing__label {
-  display: block;
-  margin-bottom: 10px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
+.landing__facts {
+  margin: 5px 0 28px;
+  max-width: 50ch;
   color: var(--text-3);
+  font-size: 15px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.landing__form {
+  margin: 0;
 }
 
 .landing__field {
@@ -326,12 +352,6 @@ input {
   box-shadow: 0 0 0 3px var(--sage-wash);
 }
 
-.landing__hint {
-  margin: 12px 0 0;
-  font-size: 13.5px;
-  color: var(--text-3);
-}
-
 .landing__slug {
   color: var(--sage);
   font-variant-numeric: tabular-nums;
@@ -349,9 +369,16 @@ input {
   font-size: 14px;
 }
 
-/* A working slice of the thing you're about to make. */
+/* A working slice of the thing you're about to make, drawn in the board's own
+   idioms — header band, floating week caption, recessed day spine — so it reads
+   as the product rather than as a generic table. It bleeds through the plate's
+   padding to both edges and fades out at the bottom, which is what keeps it a
+   glimpse instead of a second subject competing with the form.
+
+   All four column widths are proportional here, not the board's fixed pixels:
+   this is a 600px plate showing a 970px table, and the point is the shape. */
 .preview {
-  margin: 34px -42px 0;
+  margin: 36px -42px 0;
   border-top: 1px solid var(--line);
   background: var(--ground-sunk);
   font-size: 12.5px;
@@ -362,7 +389,7 @@ input {
 
 .preview__tag {
   margin: 0;
-  padding: 9px 12px;
+  padding: 9px 14px;
   border-bottom: 1px solid var(--line-soft);
   color: var(--text-3);
   font-size: 10.5px;
@@ -371,35 +398,98 @@ input {
   text-transform: uppercase;
 }
 
+.preview__head,
 .preview__row {
   display: grid;
-  grid-template-columns: 1.05fr 1.5fr 0.75fr 0.95fr;
-  border-bottom: 1px solid var(--line-soft);
+  grid-template-columns: 1.15fr 1.75fr 0.7fr 1fr;
+  align-items: stretch;
 }
 
-.preview__row:last-child {
-  border-bottom: 0;
-}
-
-.preview__row > span {
-  padding: 7px 12px;
-  border-right: 1px solid var(--line-soft);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.preview__row > span:last-child {
-  border-right: 0;
-}
-
-.preview__row--head {
+.preview__head {
   background: var(--band);
   color: var(--lichen);
   font-size: 9.5px;
   font-weight: 600;
   letter-spacing: 0.13em;
   text-transform: uppercase;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.preview__head > span,
+.preview__row > span {
+  padding: 8px 14px;
+  border-right: 1px solid var(--line-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview__head > span {
+  border-right-color: rgba(143, 179, 138, 0.14);
+}
+
+.preview__head > span:last-child,
+.preview__row > span:last-child {
+  border-right: 0;
+}
+
+.preview__row {
+  background: var(--plate);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.preview__row--band {
+  background: var(--plate-alt);
+}
+
+.preview__row:last-child {
+  border-bottom: 0;
+}
+
+/* The week caption is text attached to a block of rows, never a cell — the one
+   thing the document this replaces got most wrong. */
+.preview__week {
+  margin: 0;
+  padding: 7px 14px;
+  background: var(--plate);
+  border-bottom: 1px solid var(--line-soft);
+  font-family: var(--serif);
+  font-size: 14.5px;
+  color: var(--text-2);
+}
+
+/* The spine: one recessed surface split into a weekday half and a date half.
+   Written a class heavier than it looks because it has to beat the shared
+   `.preview__row > span` padding and hairline above. */
+.preview__row > span.preview__day {
+  display: grid;
+  grid-template-columns: 40% 60%;
+  padding: 0;
+  background: var(--ground-sunk);
+  border-right: 1px solid var(--line);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.preview__day i,
+.preview__day b {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 0;
+  font-style: normal;
+  font-weight: inherit;
+}
+
+.preview__day i {
+  border-right: 1px solid var(--line);
+  color: var(--text-3);
+}
+
+.preview__day b {
+  color: var(--text-2);
 }
 
 .preview__due {
@@ -425,8 +515,95 @@ input {
   padding: clamp(48px, 8vh, 96px) 56px 120px;
 }
 
+/* The product's line, above the calendar's own. Inline in the column, not stuck
+   to the window — see Banner.tsx. */
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  margin-bottom: 26px;
+  border-bottom: 1px solid var(--line);
+}
+
+.banner__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+  color: var(--text-2);
+  transition: color 0.16s var(--ease);
+}
+.banner__brand:hover {
+  color: var(--text);
+}
+
+/* The same lockup as the landing page, one step down: loose mark, tight gap,
+   nudged off box centre for the descender. See `.lockup`. */
+.banner__mark {
+  display: inline-flex;
+  color: var(--lichen);
+  transform: translateY(1px);
+}
+
+.banner__mark svg {
+  width: 21px;
+  height: 21px;
+}
+
+/* Body step. The banner is the product's line, not a headline, and a size of
+   its own here would be a fourth Archivo step earning nothing. */
+.banner__word {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+}
+
+.btn--sm {
+  height: 34px;
+  padding: 0 14px;
+  gap: 6px;
+  font-size: 13.5px;
+}
+
 .masthead {
   margin-bottom: 26px;
+}
+
+.masthead__line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.masthead__rename {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.16s var(--ease), color 0.16s var(--ease),
+    border-color 0.16s var(--ease);
+}
+.masthead__line:hover .masthead__rename,
+.masthead__rename:focus-visible {
+  opacity: 1;
+}
+.masthead__rename:hover {
+  color: var(--lichen);
+  border-color: var(--line);
+}
+.masthead__rename svg {
+  width: 15px;
+  height: 15px;
 }
 
 .masthead__title {
@@ -1821,14 +1998,28 @@ tbody:last-child .day-row:last-child > .cell:last-child {
    belongs to empty cells you can click, and a dashed box would also be the one
    thing in the panel not sitting on the grid. */
 .pocket__empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: var(--row-h);
   margin: 0;
-  padding: 0 12px;
+  padding: 11px 12px 13px;
+  list-style: none;
   color: var(--text-3);
   font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.pocket__empty li {
+  display: flex;
+  gap: 7px;
+  padding: 3px 0;
+}
+
+.pocket__empty li::before {
+  content: '';
+  flex: none;
+  width: 3px;
+  height: 3px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--line-strong);
 }
 
 .pocket__list {
@@ -1977,6 +2168,74 @@ tbody:last-child .day-row:last-child > .cell:last-child {
   to { background-position: -40% 0; }
 }
 
+/* --------------------------------------------------------- Rename dialog */
+
+/* Above the pocket rail (5) and clear of dnd-kit's portalled overlay, which is
+   the only other thing on this page that paints over the board. */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  /* The ground's own dark, not a neutral black — a grey scrim over this palette
+     reads blue. */
+  background: rgba(20, 26, 21, 0.72);
+}
+
+.modal__panel {
+  width: 100%;
+  max-width: 430px;
+  padding: 26px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--plate);
+  /* The landing plate's lift, reused rather than a third invented shadow. */
+  box-shadow: 0 34px 80px -34px rgba(0, 0, 0, 0.9);
+}
+
+.modal__heading {
+  margin: 0 0 16px;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 24px;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.modal__input {
+  display: block;
+  width: 100%;
+}
+
+.modal__hint {
+  margin: 12px 0 0;
+  font-size: 13.5px;
+  color: var(--text-3);
+}
+
+/* Stated, not implied: this is the one act here that breaks a link someone
+   else is holding. */
+.modal__warn {
+  margin: 12px 0 0;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(224, 112, 90, 0.35);
+  background: var(--rust-wash);
+  color: #f0b3a5;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+
 /* ------------------------------------------------------------ Touch input */
 
 /* Nothing here reveals on hover, because nothing here hovers. Every control
@@ -1988,6 +2247,7 @@ tbody:last-child .day-row:last-child > .cell:last-child {
   .row-clear,
   .extra-add,
   .pocket-item__clear,
+  .masthead__rename,
   .week-note--empty {
     opacity: 1;
     color: var(--text-3);
@@ -2145,24 +2405,44 @@ tbody:last-child .day-row:last-child > .cell:last-child {
   .landing__plate--narrow {
     padding-bottom: 28px;
   }
-  .preview {
-    margin-inline: -22px;
-    grid-template-columns: none;
-  }
-  .preview__row {
-    grid-template-columns: 1fr 1.3fr 0.8fr;
-  }
-  .preview__row > span:last-child {
-    display: none;
-  }
-  .preview__row > span:nth-child(3) {
-    border-right: 0;
-  }
   .landing__field {
     flex-direction: column;
   }
   .landing__field .btn {
     width: 100%;
+  }
+  /* Display-sm, the step the masthead drops to at this width. */
+  .lockup__word {
+    font-size: 33px;
+  }
+  .lockup__mark {
+    width: 29px;
+    height: 29px;
+    transform: translateY(3px);
+  }
+  .preview {
+    margin-inline: -22px;
+  }
+  /* Who is the first thing to go: at this width the example is showing shape,
+     and a name is the column a glimpse can spare. */
+  .preview__head,
+  .preview__row {
+    grid-template-columns: 1.2fr 1.8fr 1fr;
+  }
+  .preview__head > span:nth-child(3),
+  .preview__row > span:nth-child(3) {
+    display: none;
+  }
+}
+
+/* The banner button loses its label before it loses the page; the accessible
+   name lives on the link, so hiding the text costs nothing. */
+@media (max-width: 560px) {
+  .banner__new-label {
+    display: none;
+  }
+  .banner__new {
+    padding: 0 10px;
   }
 }
 

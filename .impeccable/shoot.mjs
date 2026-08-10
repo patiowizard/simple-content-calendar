@@ -27,7 +27,7 @@ await d.fill('#calendar-name', NAME)
 await d.waitForTimeout(150)
 await d.screenshot({ path: `${OUT}/landing-typed.png` })
 await d.click('button[type=submit]')
-await d.waitForURL(/\/[a-z0-9-]+$/, { timeout: 15000 })
+await d.waitForURL(/\/[23456789abcdefghjkmnpqrstvwxyz]{10}$/, { timeout: 15000 })
 await d.waitForSelector('table.grid', { timeout: 15000 })
 await d.waitForTimeout(700)
 await d.screenshot({ path: `${OUT}/board-empty-desktop.png` })
@@ -124,19 +124,22 @@ await m.waitForTimeout(800)
 await m.screenshot({ path: `${OUT}/mobile.png` })
 await m.screenshot({ path: `${OUT}/mobile-full.png`, fullPage: true })
 
-// ---- Duplicate-name refusal ---------------------------------------------
-await d.goto(BASE, { waitUntil: 'networkidle' })
-await d.fill('#calendar-name', NAME)
-await d.click('button[type=submit]')
-await d.waitForSelector('.landing__error', { timeout: 15000 })
+// ---- Rename dialog -------------------------------------------------------
+// There is no duplicate-name refusal to shoot any more: names are not unique
+// and the form has no way to reject one. This shoots the rename instead.
+await d.goto(url, { waitUntil: 'networkidle' })
+await d.waitForSelector('table.grid', { timeout: 15000 })
+await d.locator('.masthead__line').hover()
+await d.locator('.masthead__rename').click()
+await d.waitForSelector('.modal__panel', { timeout: 5000 })
 await d.waitForTimeout(300)
-await d.screenshot({ path: `${OUT}/landing-duplicate.png` })
-const errText = await d.locator('.landing__error').innerText()
+await d.screenshot({ path: `${OUT}/board-rename.png` })
+await d.keyboard.press('Escape')
 
 // ---- 404 -----------------------------------------------------------------
 await d.goto(`${BASE}/definitely-not-a-real-calendar-xyz`, { waitUntil: 'networkidle' })
 await d.waitForTimeout(700)
 await d.screenshot({ path: `${OUT}/landing-missing.png` })
 
-console.log(JSON.stringify({ url, duplicateMessage: errText, consoleErrors: errors }, null, 2))
+console.log(JSON.stringify({ url, consoleErrors: errors }, null, 2))
 await browser.close()

@@ -1,6 +1,7 @@
-# Simple Content Calendar
+# when2post
 
-A shareable content calendar, read as a table: one row per post, one post per day unless you ask for a second, dragged between days. Live for everyone with the link.
+A simple content calendar, named the way When2meet is: no accounts, no invites,
+just a shared, live link. Read as a table: one row per post, one post per day unless you ask for a second, dragged between days. Live for everyone with the link.
 
 ## Setup
 
@@ -12,7 +13,7 @@ A shareable content calendar, read as a table: one row per post, one post per da
 
 ## How it works
 
-- Visiting `/` asks you to name a calendar. The name becomes its address: "Build To Do" lives at `/build-to-do`. A name already in use is refused.
+- Visiting `/` asks you to name a calendar and hands back an unguessable link, like `/yfrrfcw53v`. The name is only a label — two calendars may share one, and renaming never moves the link.
 - The board is a table with the columns Day to Post, Post, Script Link, Person and Finish Video by, grouped under a floating "Week of …" caption. Weeks start on Sunday.
 - Every day is already a row — type into one and it saves itself. Drag a row by its handle to move that post to another day; if the target day is taken, that day and the ones after it slide a day later until there's a gap. Nothing ever moves earlier.
 - A day takes a second post through the `+` at the right of its Post cell. Only that button doubles a day; a drop never does.

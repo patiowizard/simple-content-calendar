@@ -19,6 +19,7 @@ create table boards (
 -- Migrations for an existing database:
 -- alter table boards add column if not exists title text;
 -- alter table posts alter column post_date drop not null;
+-- alter publication supabase_realtime add table boards;
 
 -- Optional but recommended. The app already refuses a name it can see is taken,
 -- but only the database can refuse two people claiming one name in the same
@@ -68,5 +69,9 @@ create policy "public rw weeks" on weeks for all using (true) with check (true);
 create policy "public rw posts" on posts for all using (true) with check (true);
 
 -- Enable realtime so drag/edit changes push live to every open browser.
+-- `boards` is in here because renaming a calendar changes its URL: without the
+-- echo, everyone else keeps the old title on screen and their copy-link button
+-- goes on handing out a path that no longer resolves.
 alter publication supabase_realtime add table posts;
 alter publication supabase_realtime add table weeks;
+alter publication supabase_realtime add table boards;

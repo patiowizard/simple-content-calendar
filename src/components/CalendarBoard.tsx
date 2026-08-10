@@ -18,7 +18,9 @@ import { byStackOrder, planPushDown } from '../lib/shift'
 import { DayRow } from './DayRow'
 import { WeekCaption } from './WeekCaption'
 import { Pocket } from './Pocket'
-import { GripIcon } from './icons'
+import { Banner } from './Banner'
+import { RenameDialog } from './RenameDialog'
+import { GripIcon, PencilIcon } from './icons'
 import type { Post } from '../types'
 
 const INITIAL_WEEKS = 4
@@ -29,9 +31,11 @@ interface Props {
   boardId: string
   title: string
   path: string
+  /** Applied the moment a rename succeeds, before the realtime echo lands. */
+  onRenamed: (title: string) => void
 }
 
-export function CalendarBoard({ boardId, title, path }: Props) {
+export function CalendarBoard({ boardId, title, path, onRenamed }: Props) {
   const {
     posts,
     loading,
@@ -222,7 +226,14 @@ export function CalendarBoard({ boardId, title, path }: Props) {
 
   return (
     <main className="page">
-      <Masthead title={title} path={path} count={posts.length} />
+      <Banner />
+      <Masthead
+        boardId={boardId}
+        title={title}
+        path={path}
+        count={posts.length}
+        onRenamed={onRenamed}
+      />
 
       <DndContext
         sensors={sensors}
@@ -417,8 +428,21 @@ export function CalendarBoard({ boardId, title, path }: Props) {
   )
 }
 
-function Masthead({ title, path, count }: { title: string; path: string; count: number }) {
+function Masthead({
+  boardId,
+  title,
+  path,
+  count,
+  onRenamed,
+}: {
+  boardId: string
+  title: string
+  path: string
+  count: number
+  onRenamed: (title: string) => void
+}) {
   const [copied, setCopied] = useState(false)
+  const [renaming, setRenaming] = useState(false)
 
   useEffect(() => {
     if (!copied) return
@@ -428,7 +452,30 @@ function Masthead({ title, path, count }: { title: string; path: string; count: 
 
   return (
     <header className="masthead">
-      <h1 className="masthead__title">{title}</h1>
+      {/* The title itself stays inert. Renaming hangs off its own pencil —
+          hover-revealed like every other quiet control here — because a click
+          on the heading is what people do to get out of a field. */}
+      <div className="masthead__line">
+        <h1 className="masthead__title">{title}</h1>
+        <button
+          type="button"
+          className="masthead__rename"
+          aria-label="Rename this calendar"
+          title="Rename this calendar"
+          onClick={() => setRenaming(true)}
+        >
+          <PencilIcon />
+        </button>
+      </div>
+
+      {renaming && (
+        <RenameDialog
+          boardId={boardId}
+          title={title}
+          onRenamed={onRenamed}
+          onClose={() => setRenaming(false)}
+        />
+      )}
       <p className="masthead__sub">
         {count === 0
           ? 'Empty so far. Click any Post cell and start typing — the row saves itself.'

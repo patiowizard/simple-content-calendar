@@ -1,9 +1,11 @@
-# Content Calendar
+# when2post
 
 A shareable content calendar that replaced a Google Doc table used to delegate video/reel production. The Doc's columns — Week, Day to Post, Post, Script Link, Person, Finish Video by — are the spec. Its core failure was that moving a post to a different day meant copy-pasting cell contents around, so the whole point here is: **dates are fixed slots, posts are objects you drag between them.**
 
-Live: https://simple-content-calendar.vercel.app
-Repo: https://github.com/patiowizard/simple-content-calendar
+**The product name is `when2post`** — lowercase `w`, digit `2`, lowercase `p`, one word, no capitals, in every user-visible position (landing `<h1>`, board banner, `<title>`). Not "When to Post", not "When2Post". Prose *about* it stays sentence case ("a simple content calendar"). Positioned the way When2meet is: one job, no account, the link is the product.
+
+Live: https://when2post.vercel.app
+Repo: https://github.com/patiowizard/simple-content-calendar (repo name not renamed)
 Original Doc screenshot: `Reference/Screenshot 2026-08-09 151933.png`
 
 `PRODUCT.md` holds durable product truth (users, constraints, owner-pinned decisions). `DESIGN.md` holds the visual system. Read those before changing what the thing *is* or what it *looks like*; read this file before changing how it works.
@@ -16,10 +18,12 @@ Vite + React 19 + TypeScript, `@dnd-kit` for dragging, `react-router-dom` for ro
 
 ```
 src/
-  pages/Landing.tsx      "/"           — name box; the name becomes the URL
-  pages/Board.tsx        "/:slug"      — one calendar; also "/c/:uuid" for legacy links
+  pages/Landing.tsx      "/"           — name box; creating mints a random link
+  pages/Board.tsx        "/:token"     — one calendar, addressed by its random token
   components/
-    CalendarBoard.tsx    masthead + the table + DndContext + DragOverlay
+    Banner.tsx           the product line: wordmark home + "Create new calendar"
+    CalendarBoard.tsx    banner + masthead + the table + DndContext + DragOverlay
+    RenameDialog.tsx     rename a calendar; the link never moves
     DayRow.tsx           one post = one <tr>; a bare day gets one too; JoinPad
     WeekCaption.tsx      the floating "Week of August 9th" group header
     Pocket.tsx           the unscheduled drawer, pinned right; its own droppable
@@ -27,14 +31,16 @@ src/
     FinishByField.tsx    done checkbox + date trigger + due state in words
     icons.tsx            the entire icon set, one 16-unit grid, 1.4 stroke
   hooks/
+    useBoard.ts          resolve one board from the path + keep its title live
     usePosts.ts          load + realtime subscribe + mutations for one board
     useWeeks.ts          per-week theme notes for one board
     useSyncedField.ts    local text state that accepts remote updates safely
   lib/
+    boards.ts            createBoard / renameBoard / cleanTitle
     supabase.ts          client init from VITE_ env vars
     dates.ts             date math, formatting, dueStatus
     shift.ts             planPushDown — what a drop does, before it does it
-    slug.ts              slugify / titleFromSlug / reserved paths
+    links.ts             newBoardToken — the random path a calendar lives at
   index.css              the whole design system, tokens at :root
   types.ts               Board / Week / Post
 index.html               direction contract comment + the display webfont
@@ -48,7 +54,11 @@ verify_sync.mjs          Playwright: two browsers, live sync
 
 Three tables, all scoped by `board_id`: `boards`, `weeks`, `posts`. Full DDL in `supabase/schema.sql`.
 
-`boards.name` **holds the slug**, which is also the URL path — "Build To Do" is stored as `build-to-do` and served at `/build-to-do`. There is no separate `slug` column, because that would have meant a migration on a database that was already live. A post's placement is just `post_date`; dragging a row is a one-field update.
+`boards.name` **holds the URL path**, and `boards.title` holds the display name. The column is badly named for what it now does and keeps the name anyway, because renaming it would be a migration for a comment's worth of clarity.
+
+**The path is a random token and has nothing to do with the title** (`newBoardToken` in `lib/links.ts`, 10 characters over a 30-character alphabet, about 49 bits). It used to be a slug of what you typed — "Build To Do" lived at `/build-to-do` — and that made the create form an oracle: two people can want the same name, so the form had to refuse the second one, which told a stranger the name existed, and the name *was* the address. The refusal was carefully written not to link you in and it didn't need to; it named the door, and the door had no lock. Changing this needed no migration precisely because `name` was already just "the string in the path" — it stopped being derived from the title and started being minted.
+
+A post's placement is just `post_date`; dragging a row is a one-field update.
 
 **`post_date` is nullable, and null means unscheduled** — the post is parked in the pocket. That is the entire marker: no flag column to keep in step, no sentinel date to leak into `lib/dates.ts` looking real. It is also the one thing here that *did* justify a migration on the live database, because `alter column post_date drop not null` is one line, rewrites no data, and reverses instantly — not the same animal as adding a column and rewriting the URL scheme. If parked posts ever revert on reload, that migration didn't run: `updatePost` ignores the PostgREST error, so a `not null` rejection looks exactly like success until you refresh.
 
@@ -62,9 +72,29 @@ That renumbering is safe **only because a push-down drop empties the day it land
 
 ## Design decisions and why
 
-**Access is the link, nothing else.** No login, no accounts. Knowing a calendar's name *is* the credential — RLS allows open read/write and the path gates entry. Deliberate, for a small trusted team.
+**Access is the link, nothing else.** No login, no accounts. Holding a calendar's link *is* the credential: RLS allows open read/write and the path gates entry. Deliberate, for a small trusted team — but read the exposure note below before assuming it is private.
 
-**A name already in use is refused, and the refusal does not walk you in.** No "that exists, want to open it?" link. Guessing a name must not be a way inside. This is a product requirement, not an oversight.
+**The path is unguessable, and that is the whole reason it is random.** It carries no meaning on purpose. A path you can derive from a name is a path you can derive from a guess, and the only thing standing between a guess and someone's board was a form politely declining to confirm it.
+
+**Known exposure: the anon key can read everything.** `VITE_`-prefixed vars compile into the client bundle, so the anon key is public by design — and RLS is `using (true)` on all three tables. Anyone who opens the console on the deployed site can run `supabase.from('boards').select('*')` and get every calendar, then every post on every one of them. The random path defeats guessing through the UI; it does nothing about this. Closing it properly means revoking direct table access and routing every read through `security definer` functions that take the token — which also breaks realtime, since subscriptions run under RLS. Accepted knowingly, 2026-08-10. Do not describe this app as private.
+
+**Renaming a calendar changes the name and nothing else.** The link is a token, so a rename can no longer retire links other people are holding — the dialog's warning, and the redirect that used to walk other viewers to the new path, are both gone. It stays a dialog rather than an inline field because the title is shared state, and an inline field would need `useSyncedField` plus a focus guard to be safe; a dialog is local to whoever opened it, which is also what makes its `autoFocus` legal. The pencil hangs off `.masthead__line`, not off the title: `.masthead__title` is the "click somewhere neutral to blur a field" target in every verify script, and making the heading itself open a dialog breaks that everywhere at once.
+
+**A rename is optimistic, and it has to be.** `useBoard` returns `applyRename` alongside the board, threaded down to `RenameDialog` as `onRenamed`. This is not ceremony: the rename used to navigate, and the navigation is what re-read the row and put the new name on screen. Without it the renamer sits looking at the old title until the echo returns — and with `boards` missing from the realtime publication, until they reload. That regression shipped for about ten minutes and `verify.mjs` caught it.
+
+**Other viewers follow a rename through realtime.** `useBoard` subscribes to `postgres_changes` on `boards` filtered by id, which is why `boards` is in the publication alongside `posts` and `weeks`. If a rename works for the renamer and reaches nobody else, `alter publication supabase_realtime add table boards;` hasn't been run on that database.
+
+**The landing page is one screen with one action, and below the logo it has exactly one type size.** Lockup, one line of what it is, one line of what it costs you, one field, one button, then the example strip. It reads as two faces and two sizes total. That is the fix for what it was: a mark floating alone over a 39px serif title, a 15px lede, 13.5px dotted facts, a 12px uppercase form label and a 13.5px slug hint — five sizes in two faces, each with its own margin, which is what made the spacing look arbitrary rather than the spacing itself. `.landing__lede` and `.landing__facts` are the same body step separated by ink alone. Don't reintroduce a size to make one line feel more important; change its colour.
+
+**The logo is one object.** `.lockup` is the mark and the wordmark on a line with an 11px gap — smaller than the space either would need alone, which is what makes them read as one mark rather than two things near each other. The mark stands loose and never on a tile: a filled tile made it read as an app icon dropped onto the page. It carries a `translateY` in both places it appears (4px on the landing page, 1px in the banner) because "when2post" is all lowercase with a descender, so the line box's centre sits well below the letters' own optical middle; centring on the box puts the mark visibly above the word. Change the wordmark's size and that nudge has to be re-eyeballed.
+
+**The example strip is the board, not a table.** It is drawn in the board's own idioms — the forest header band, the floating serif week caption, the recessed two-half day spine, a banded second row, a rust due date and a DONE flag — because the point is to show the thing you are about to get. Its columns are proportional rather than the board's fixed pixels: it is a 600px plate showing a 970px table, and the shape is what carries. It bleeds through the plate's padding to both edges (which is why `.landing__plate` has no bottom padding and keeps `overflow: hidden`) and fades out at the bottom, so it stays a glimpse instead of a second subject competing with the form. **The rows are invented and labelled as an example** — this page is public, and the real crew's names on it would read as a live board.
+
+**There is no slug preview on the landing page.** "Your link will be /x" was a fourth line of copy explaining something the button does anyway, and it cost a type size. `.landing__slug` still exists, because the 404 plate and the rename dialog both quote a path — those are places where the path is the subject.
+
+**"Create calendar and copy link" copies after it inserts, and that is a downgrade it had to take.** The link used to be knowable before the write, because it was the name — so the copy could happen inside the click's own task, where clipboard permission is unconditional. A minted token only exists once the insert returns, so the copy now necessarily crosses an `await`, and Safari may refuse it there. It is wrapped in try/catch: that costs the copy, never the calendar, and the board's own copy pill is the recovery.
+
+**Two calendars may have the same name, and the form never says otherwise.** There is no uniqueness rule on a title, so there is no refusal, so there is nothing to learn by trying one. "Is this name taken" is not a question the server answers any more. This replaces the old requirement that a refusal must not link you in — that rule was solving the wrong half of the problem.
 
 **One post per day by default, and a second only if you ask for it.** The owner pinned "exactly one" on 2026-08-09 and reopened it on 2026-08-10; the rule is that a doubled day is always *deliberate*. There are two ways to make one, and both are things you have to aim at: the `+` on the day's last row, and dropping onto the join pad that appears in that same slot while a drag is in flight. A drop anywhere else on a row still pushes and never doubles anything — a careless drag cannot produce a stack. `postsByDate` in `CalendarBoard` orders each day with `byStackOrder` from `lib/shift.ts`, the same comparator the cascade uses, because a day's order is shared state and cannot come out of whatever sequence the realtime channel delivered.
 
@@ -134,7 +164,7 @@ A day with **no** post renders only its Post cell — script, person, finish and
 
 **Sunday starts the week.** `startOfWeek` in `lib/dates.ts`.
 
-**The anon key is public on purpose.** `VITE_`-prefixed vars compile into the client bundle. Supabase anon keys are designed to be public; security comes from RLS plus the unguessable path. Vercel will warn; the warning is expected.
+**The anon key is public on purpose.** `VITE_`-prefixed vars compile into the client bundle. Supabase anon keys are designed to be public. Vercel will warn; the warning is expected. What is *not* fine is what open RLS lets that public key do — see the exposure note under Design decisions.
 
 **Only the six-dot handle starts a drag.** The dnd listeners live on `.day-grip`, never on the row. If the row were draggable, clicking into a cell to type would start a drag instead. The day handle (`.day-grip--stack`) is the same 24×28 box in the same place — it has to cover the column rule identically, and it is centred on a seam that growing it would push it off. What tells the two apart is the mark: a second card edge behind it and the count. Carry the meaning in the mark, not in the footprint.
 
@@ -188,7 +218,7 @@ A day with **no** post renders only its Post cell — script, person, finish and
 
 **`index.html` carries a direction-contract comment as the first child of `<body>`.** It records the design decision the build has to keep answering to, and it is checked into the production output on purpose. Don't strip it as dead markup.
 
-**`vercel.json` holds a catch-all SPA rewrite.** Without it, opening a shared `/build-to-do` link directly returns 404 — which kills the entire point of the app. Don't remove it. Note the routes are now top-level, so any real static file must not collide with a calendar name; `lib/slug.ts` keeps a `RESERVED` set for this.
+**`vercel.json` holds a catch-all SPA rewrite.** Without it, opening a shared link directly returns 404 — which kills the entire point of the app. Don't remove it. Calendar paths are top-level, so a real static file could in principle be shadowed by one; the reserved-word guard that used to cover this is gone, and it isn't missed — a token is ten characters from a fixed alphabet and cannot collide with `api`, `assets` or a filename.
 
 **Node is not on PATH in this environment.** Prefix commands: PowerShell `$env:PATH = "$env:ProgramFiles\nodejs;$env:APPDATA\npm;" + $env:PATH`, or bash `export PATH="/c/Program Files/nodejs:$PATH"`.
 

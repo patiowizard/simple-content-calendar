@@ -11,10 +11,20 @@ import { chromium } from 'playwright'
 
 const BASE = process.argv[2] || 'http://localhost:5173'
 const NAME = `verify ${Math.random().toString(36).slice(2, 8)}`
-const SLUG = NAME.replace(/\s+/g, '-')
+// The path is a minted token, not the name — so the scripts can no longer
+// predict a calendar's URL, only assert the shape of it and read it back.
+const TOKEN = /\/[23456789abcdefghjkmnpqrstvwxyz]{10}$/
 
 const browser = await chromium.launch()
-const page = await browser.newPage({ viewport: { width: 1440, height: 950 } })
+// Tall enough that the rows these steps drag between are all on screen at once.
+// dnd-kit auto-scrolls near a viewport edge, and a droppable rectangle measured
+// before a scroll points at a different day by the time the cursor arrives —
+// which is what the banner's own height started costing at 950px.
+const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } })
+
+// The landing button copies the new link as it creates. Grant it, so the copy
+// runs the way it does for a real user rather than through its catch.
+await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE })
 
 const errors = []
 page.on('pageerror', (e) => errors.push('PAGEERROR: ' + e.message))
@@ -34,16 +44,18 @@ await page.goto(BASE + '/', { waitUntil: 'networkidle' })
 // 1. An empty name must not create anything.
 await page.locator('#calendar-name').fill('   ')
 const disabled = await page.locator('button[type=submit]').isDisabled()
-console.log(`${disabled ? '✓' : '✗'} Blank name leaves "Create calendar" disabled`)
+console.log(`${disabled ? '✓' : '✗'} Blank name leaves "Create calendar and copy link" disabled`)
 
-// 2. Name it — the name becomes the address.
+// 2. Name it — the name becomes the address. There is no longer a slug preview
+// on the landing page; the URL the button lands on IS the assertion.
 await page.locator('#calendar-name').fill(NAME)
-const preview = await page.locator('.landing__slug').innerText()
-console.log(`✓ Slug preview shows "${preview}"`)
 await page.locator('button[type=submit]').click()
-await page.waitForURL(new RegExp(`/${SLUG}$`), { timeout: 15000 })
-const boardUrl = page.url()
+await page.waitForURL(TOKEN, { timeout: 15000 })
+let boardUrl = page.url()
 console.log('✓ Created calendar at', boardUrl)
+
+const copied = await page.evaluate(() => navigator.clipboard.readText())
+console.log(`${copied === boardUrl ? '✓' : '✗'} Creating copied the link: "${copied}"`)
 
 // 3. The sheet renders one row per day.
 await page.waitForSelector('table.grid', { timeout: 15000 })
@@ -489,19 +501,66 @@ console.log(
   `${JSON.stringify(joinedAfter) === JSON.stringify(joined) ? '✓' : '✗'} Joined order survived reload: ${JSON.stringify(joinedAfter)}`
 )
 
-// 9. The same name cannot be claimed twice, and the refusal does not walk you in.
+// 9. A name is not an address, so the same name twice is fine and produces two
+// different calendars. This is the assertion that used to be its opposite: the
+// form no longer answers "does this name exist", which is what made it possible
+// to guess your way into someone's board.
 await page.goto(BASE + '/', { waitUntil: 'networkidle' })
 await page.locator('#calendar-name').fill(NAME)
 await page.locator('button[type=submit]').click()
-await page.waitForSelector('.landing__error', { timeout: 15000 })
-const refusal = await page.locator('.landing__error').innerText()
-const stayedPut = new URL(page.url()).pathname === '/'
-console.log(`${stayedPut ? '✓' : '✗'} Duplicate refused without navigating: "${refusal}"`)
+await page.waitForURL(TOKEN, { timeout: 15000 })
+const twinUrl = page.url()
+const refused = await page.locator('.landing__error').count()
+console.log(
+  `${twinUrl !== boardUrl && refused === 0 ? '✓' : '✗'} Same name, second calendar, different link: ${twinUrl}`
+)
+
+// The name must not be recoverable from the path, or the token is decoration.
+const slugOfName = NAME.replace(/\s+/g, '-')
+const leaks = boardUrl.includes(slugOfName) || twinUrl.includes(slugOfName)
+console.log(`${leaks ? '✗' : '✓'} The link carries nothing of the name "${NAME}"`)
 
 // 10. A link to nothing says so.
 await page.goto(BASE + '/no-such-calendar-xyz', { waitUntil: 'networkidle' })
 await page.waitForSelector('.landing__title', { timeout: 15000 })
 console.log(`✓ Missing calendar: "${await page.locator('.landing__title').innerText()}"`)
+
+// 11. Renaming changes the name and nothing else. The link is a token, so it
+// does not move — the old assertion here was the opposite, and the fact that it
+// flipped is the whole point of the change.
+await page.goto(boardUrl, { waitUntil: 'networkidle' })
+await page.waitForSelector('table.grid', { timeout: 15000 })
+await page.waitForTimeout(600)
+const titlesBeforeRename = await page.locator('.cell-input--post').evaluateAll((els) =>
+  els.map((e) => e.value).filter(Boolean)
+)
+
+const RENAMED = `${NAME} renamed`
+await page.locator('.masthead__rename').click()
+await page.waitForSelector('.modal__panel', { timeout: 5000 })
+await page.locator('.modal__panel input').fill(RENAMED)
+await page.locator('.modal__panel button[type=submit]').click()
+await page.waitForFunction(
+  (want) => document.querySelector('.masthead__title')?.textContent === want,
+  RENAMED,
+  { timeout: 15000 }
+)
+console.log(`✓ Renamed to "${RENAMED}"`)
+console.log(`${page.url() === boardUrl ? '✓' : '✗'} The link did not move: ${page.url()}`)
+
+await page.waitForTimeout(900)
+const titlesAfterRename = await page.locator('.cell-input--post').evaluateAll((els) =>
+  els.map((e) => e.value).filter(Boolean)
+)
+console.log(
+  `${JSON.stringify(titlesAfterRename) === JSON.stringify(titlesBeforeRename) ? '✓' : '✗'} Posts untouched by the rename: ${titlesAfterRename.length} titles`
+)
+
+// The same link, opened fresh, still resolves and carries the new name.
+await page.goto(boardUrl, { waitUntil: 'networkidle' })
+await page.waitForSelector('table.grid', { timeout: 15000 })
+const reopened = await page.locator('.masthead__title').innerText()
+console.log(`${reopened === RENAMED ? '✓' : '✗'} Same link reopens the renamed calendar: "${reopened}"`)
 
 await page.goto(boardUrl, { waitUntil: 'networkidle' })
 await page.waitForSelector('table.grid')

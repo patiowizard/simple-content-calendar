@@ -3,9 +3,10 @@ import { chromium } from 'playwright'
 // Two browsers, one link: does Bob see Alice's edits without reloading?
 // Usage: node verify_sync.mjs [baseUrl]
 
-const BASE = process.argv[2] || 'https://simple-content-calendar.vercel.app'
+const BASE = process.argv[2] || 'https://when2post.vercel.app'
 const NAME = `sync ${Math.random().toString(36).slice(2, 8)}`
-const SLUG = NAME.replace(/\s+/g, '-')
+// The path is a minted token, not the name — it can only be read back.
+const TOKEN = /\/[23456789abcdefghjkmnpqrstvwxyz]{10}$/
 
 const browser = await chromium.launch()
 // Two separate contexts = two different "people"
@@ -20,7 +21,7 @@ const bob = await (await browser.newContext({ viewport })).newPage()
 await alice.goto(BASE + '/', { waitUntil: 'networkidle' })
 await alice.locator('#calendar-name').fill(NAME)
 await alice.locator('button[type=submit]').click()
-await alice.waitForURL(new RegExp(`/${SLUG}$`), { timeout: 15000 })
+await alice.waitForURL(TOKEN, { timeout: 15000 })
 const boardUrl = alice.url()
 console.log('Alice created:', boardUrl)
 
@@ -214,5 +215,39 @@ console.log(
   `${JSON.stringify(joinedA) === '["Stack one","Stack two","Joiner"]' ? '✓' : '✗'} Alice's join appended to the end of the day: ${JSON.stringify(joinedA)}`
 )
 await agree('Bob orders the joined day exactly as Alice does', [joinTarget])
+
+// Alice renames the calendar. The link is a token and does not move, so nothing
+// about Bob's URL changes — but his masthead has to follow, which is the only
+// reason `boards` is in the realtime publication. If this step fails, check
+// that migration ran.
+const RENAMED = `${NAME} again`
+await alice.locator('.masthead__rename').click()
+await alice.waitForSelector('.modal__panel', { timeout: 5000 })
+await alice.locator('.modal__panel input').fill(RENAMED)
+const bobUrlBefore = bob.url()
+await alice.locator('.modal__panel button[type=submit]').click()
+await alice.waitForFunction(
+  (want) => document.querySelector('.masthead__title')?.textContent === want,
+  RENAMED,
+  { timeout: 15000 }
+)
+console.log(`Alice renamed the calendar to "${RENAMED}"`)
+
+try {
+  await bob.waitForFunction(
+    (want) => document.querySelector('.masthead__title')?.textContent === want,
+    RENAMED,
+    { timeout: 15000 }
+  )
+  console.log("✓ Bob's masthead followed the rename")
+} catch {
+  const got = await bob.locator('.masthead__title').innerText()
+  console.log(
+    `✗ RENAME DID NOT SYNC — Bob still shows "${got}". Almost always means` +
+      ' `alter publication supabase_realtime add table boards;` has not been run on this database.'
+  )
+}
+
+console.log(`${bob.url() === bobUrlBefore ? '✓' : '✗'} Bob's link did not move: ${bob.url()}`)
 
 await browser.close()

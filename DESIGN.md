@@ -1,5 +1,5 @@
 ---
-name: Content Calendar
+name: when2post
 description: A production ledger read down a column — graphite ground, one lifted paper plate ruled in hairlines, a single green ramp.
 colors:
   ground: "#1d1f1d"
@@ -226,7 +226,7 @@ components:
     padding: "2px 7px"
 ---
 
-# Design System: Content Calendar
+# Design System: when2post
 
 ## Overview
 

@@ -44,12 +44,20 @@ share link is the entire access model.
   (Postgres + Realtime), static deploy on Vercel. Hand-written CSS, no Tailwind,
   no component library.
 - Tables: `boards`, `weeks`, `posts`, all scoped by `board_id`. RLS is open
-  read/write; the unguessable board identifier is the credential.
-- A calendar is addressed by a human-typed name slugified into the path
-  (`/build-to-do`). Creating a calendar requires a non-empty name. A name already
-  in use is refused with a message and does **not** navigate to the existing
-  calendar — the owner does not want a stranger who guesses a name to be walked
-  inside.
+  read/write; holding the link is the credential.
+- **A calendar is addressed by a random token, not by its name** (owner,
+  2026-08-10, binding). Creating one requires a non-empty name and mints a
+  ~49-bit path such as `/yfrrfcw53v`. Names are labels: they are not unique, two
+  calendars may share one, and renaming never moves the link. This replaced a
+  scheme where the path was a slug of the name, which forced the create form to
+  refuse names already taken — and that refusal told a stranger the name existed
+  while the name *was* the address. The old rule ("a refusal must not walk you
+  in") is retired; there is no refusal left to harden.
+- **Known and accepted, 2026-08-10: the app is not private.** The anon key ships
+  in the bundle and RLS is `using (true)`, so anyone can read every board and
+  every post directly through the API. The random path stops guessing through
+  the UI and nothing more. Fixing it needs security-definer RPCs, revoked table
+  access, and a new answer for realtime. Not scheduled.
 - One post per calendar day **by default**, and a day can be given more.
   Confirmed 2026-08-09 as exactly one, replacing an earlier stacked-posts model;
   reopened by the owner 2026-08-10, which is the current rule. The distinction
@@ -92,7 +100,15 @@ share link is the entire access model.
 
 ## Brand Commitments
 
-- Name: Content Calendar. Live at https://simple-content-calendar.vercel.app.
+- Name: **when2post** — lowercase `w`, digit `2`, lowercase `p`, one word. Never
+  "When to Post" or "When2Post". Renamed 2026-08-10, positioned the way
+  When2meet is: one job, no account, the link is the product. Live at
+  https://when2post.vercel.app.
+- A calendar can be renamed, and renaming changes its link — stated plainly in
+  the rename dialog, because it retires every link already shared for it.
+- The mark (owner, 2026-08-10): a calendar frame with a smiling face in it,
+  chosen over a `:d` grin and a lotus. It stands loose beside the wordmark, never
+  on a tile — it is a logo, not a control.
 - Owner-pinned aesthetic (2026-08-09, binding): dark interface, gray ground,
   "green academia" — deep leafy greens as the accent family with lighter greens
   for secondary accents, a calm nighttime register.

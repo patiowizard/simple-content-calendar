@@ -74,10 +74,13 @@ export function Pocket({ posts, open, onToggle, onDelete, dragActive }: Props) {
           </div>
 
           {posts.length === 0 ? (
-            <p className="pocket__empty">
-              Drag a post here to park it without a date — or hover the × at the end of its row
-              and hit Unschedule.
-            </p>
+            /* Two ways in, one line each. It was a single wrapped sentence
+               with an aside hung off it, in a box one row tall — the aside was
+               the half people needed and it was the half that got clipped. */
+            <ul className="pocket__empty">
+              <li>Drag a post here.</li>
+              <li>Or hover its row, then Unschedule.</li>
+            </ul>
           ) : (
             <ul className="pocket__list">
               {posts.map((post) => (
