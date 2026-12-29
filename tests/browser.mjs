@@ -4,7 +4,7 @@ import { buildApp } from '../server/app.ts'
 
 const app = await buildApp(':memory:')
 const url = await app.listen({ port: 0, host: '127.0.0.1' })
-const browser = await chromium.launch()
+const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL })
 const errors = []
 const alice = await browser.newPage({
   viewport: { width: 1320, height: 940 },
