@@ -1,0 +1,7 @@
+repo = "patiowizard/simple-content-calendar"
+kind = "stateful"
+delivery = "artifact"
+domain = "when2post.andresmakes.net"
+port = 8080
+health = "/health"
+# Operator assigns the approved host port and container in Tommy’s registry.

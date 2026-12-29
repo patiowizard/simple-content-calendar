@@ -1,108 +1,174 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { createBoard } from '../lib/boards'
-import { MarkSmileIcon } from '../components/icons'
+import { useState, type FormEvent } from 'react'
+import { ArrowRight, CalendarDays, Check, Circle, FileText, GripVertical, RotateCcw } from 'lucide-react'
+import { addDays, startOfWeek } from '../lib/dates'
+
+const examples = [
+  { title: 'Behind the scenes', person: 'Maya', color: 'mint', done: true },
+  { title: 'Studio tour reel', person: 'Alex', color: 'peach', done: true },
+  { title: 'Creator Q&A', person: 'Jules', color: 'lilac', done: false },
+  { title: 'Editing tips carousel', person: 'Maya', color: 'mint', done: false },
+  { title: 'Friday roundup', person: 'Alex', color: 'peach', done: false },
+]
+
+function Example() {
+  const [rows, setRows] = useState(examples)
+  const [dragging, setDragging] = useState<number>()
+  const [over, setOver] = useState<number>()
+  const [start] = useState(() => startOfWeek(new Date()))
+  const format = (n: number) =>
+    addDays(start, n).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  return (
+    <section className="sample" aria-label="Example calendar">
+      <div className="sample-head">
+        <strong>
+          <CalendarDays /> Week of {start.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}
+        </strong>
+        {rows !== examples ? (
+          <button onClick={() => setRows(examples)}>
+            <RotateCcw />
+            Reset example
+          </button>
+        ) : (
+          <span>Example calendar</span>
+        )}
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Post date</th>
+            <th>Post name</th>
+            <th>Script</th>
+            <th>Who</th>
+            <th>Due date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, i) => (
+            <tr
+              key={row.title}
+              className={i === over ? 'over' : ''}
+              onDragOver={(event) => {
+                event.preventDefault()
+                setOver(i)
+              }}
+              onDrop={(event) => {
+                event.preventDefault()
+                if (dragging === undefined) return
+                const next = rows.slice()
+                next.splice(i, 0, ...next.splice(dragging, 1))
+                setRows(next)
+              }}
+            >
+              <td>
+                <small>{['Mon', 'Tue', 'Wed', 'Thu', 'Fri'][i]}</small> {format(i + 1)}
+              </td>
+              <td>
+                <span
+                  draggable
+                  onDragStart={(event) => {
+                    setDragging(i)
+                    event.dataTransfer.setData('text/plain', row.title)
+                  }}
+                  onDragEnd={() => {
+                    setDragging(undefined)
+                    setOver(undefined)
+                  }}
+                >
+                  <GripVertical />
+                  {row.title}
+                </span>
+              </td>
+              <td>
+                <FileText />
+              </td>
+              <td>
+                <span>
+                  <b className={'avatar ' + row.color}>{row.person[0]}</b>
+                  {row.person}
+                </span>
+              </td>
+              <td>
+                <button
+                  className={row.done ? 'complete' : ''}
+                  aria-label={'Mark ' + row.title + (row.done ? ' unfinished' : ' done')}
+                  aria-pressed={row.done}
+                  onClick={() => setRows(rows.map((r) => (r === row ? { ...r, done: !r.done } : r)))}
+                >
+                  {row.done ? (
+                    <>
+                      <Check />
+                      Done
+                    </>
+                  ) : (
+                    <>
+                      <Circle />
+                      {format(i)}
+                    </>
+                  )}
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  )
+}
 
 export function Landing() {
-  const navigate = useNavigate()
   const [name, setName] = useState('')
-  const [creating, setCreating] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  const ready = name.trim().length > 0 && !creating
-
-  async function create(e: React.FormEvent) {
-    e.preventDefault()
-    setError(null)
-    if (!name.trim()) {
-      setError('Give it a name first.')
-      return
-    }
-
-    setCreating(true)
-    const result = await createBoard(name)
-    setCreating(false)
-
-    if (result.error) {
-      setError(result.error)
-      return
-    }
-
-    const link = `${window.location.origin}/${result.token}`
-    // The link is only knowable after the insert now — the token is minted
-    // server-side of the decision, not derived from what was typed — so the
-    // copy necessarily happens across an await. Safari may refuse it there;
-    // that costs the copy, never the calendar, so it is caught and dropped and
-    // the board's own copy pill is the recovery.
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  async function create(event: FormEvent) {
+    event.preventDefault()
+    if (!name.trim()) return setError('Give your calendar a name first.')
+    setBusy(true)
     try {
-      await navigator.clipboard.writeText(link)
+      const response = await fetch('/api/calendars', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: name.trim() }),
+        signal: AbortSignal.timeout(12_000),
+      })
+      const result = await response.json()
+      if (!response.ok) return setError(result.error)
+      location.hash = result.token
     } catch {
-      /* no clipboard permission — the board page has a copy button */
+      setError('Couldn’t create your calendar. Check your connection and try again.')
+    } finally {
+      setBusy(false)
     }
-
-    navigate(`/${result.token}`)
   }
-
   return (
-    <main className="landing">
-      <div className="landing__plate">
-        <h1 className="lockup">
-          <MarkSmileIcon className="lockup__mark" />
-          <span className="lockup__word">when2post</span>
+    <main>
+      <section className="hero">
+        <h1>
+          Plan your <em>posts.</em>
         </h1>
-
-        <p className="landing__lede">A simple content calendar.</p>
-        <p className="landing__facts">No accounts. No invites. Just a shared, live link.</p>
-
-        <form className="landing__form" onSubmit={create} noValidate>
-          <div className="landing__field">
-            <input
-              id="calendar-name"
-              className="landing__input"
-              placeholder="Name your calendar"
-              value={name}
-              autoComplete="off"
-              autoFocus
-              aria-label="Name your calendar"
-              aria-invalid={error ? true : undefined}
-              onChange={(e) => { setName(e.target.value); setError(null) }}
-            />
-            <button type="submit" className="btn btn--primary" disabled={!ready}>
-              {creating ? 'Creating…' : 'Create calendar and copy link'}
-            </button>
-          </div>
-
-          {error && <p className="landing__error" role="alert">{error}</p>}
+        <p>
+          A shared content calendar for your team.
+          <br className="phone" /> No accounts needed.
+        </p>
+        <form onSubmit={create}>
+          <CalendarDays />
+          <input
+            aria-label="Calendar name"
+            autoComplete="off"
+            placeholder="Name your calendar"
+            maxLength={60}
+            value={name}
+            onChange={(event) => {
+              setName(event.target.value)
+              setError('')
+            }}
+          />
+          <button className="primary" disabled={busy}>
+            {busy ? 'Creating…' : 'Create calendar'} <ArrowRight />
+          </button>
         </form>
-
-        {/* Made-up rows, labelled as such. Never the real crew's names — this
-            page is public and these would read as a live board. Drawn in the
-            board's own idioms — header band, week caption, recessed day spine —
-            rather than as a generic table, because the point is to show the
-            thing you are about to get. */}
-        <div className="preview" aria-hidden="true">
-          <p className="preview__tag">What a week looks like — example</p>
-          <div className="preview__head">
-            <span>Post date</span><span>Post name</span><span>Who</span><span>Due date</span>
-          </div>
-          <p className="preview__week">Week of August 9th</p>
-          <div className="preview__row">
-            <span className="preview__day"><i>Sun</i><b>Aug 9th</b></span>
-            <span>Sticky note teaser</span><span>Ada</span>
-            <span className="preview__due">Sat, Aug 8th</span>
-          </div>
-          <div className="preview__row preview__row--band">
-            <span className="preview__day"><i>Mon</i><b>Aug 10th</b></span>
-            <span>Walking-in-front teaser</span><span>Bo</span>
-            <span className="preview__done">Done</span>
-          </div>
-          <div className="preview__row">
-            <span className="preview__day"><i>Tue</i><b>Aug 11th</b></span>
-            <span>Basic pitch</span><span>Kit</span>
-            <span>Sun, Aug 16th</span>
-          </div>
-        </div>
-      </div>
+        {error && <p role="alert">{error}</p>}
+      </section>
+      <Example />
     </main>
   )
 }
