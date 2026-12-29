@@ -37,11 +37,13 @@ jobs:
           healthy() {
             curl -fsS --max-time 4 --retry 12 --retry-delay 1 --retry-all-errors "$url/health" | jq -e '.ok'
           }
-          healthy
+          healthy || { docker logs candidate; exit 1; }
           curl -fsS "$url/" | grep -F '<title>when2post</title>'
           key=$(curl -fsS "$url/api/calendars" -H 'Content-Type: application/json' --data '{"title":"Smoke"}' | jq -er '.token')
           docker restart candidate
-          healthy
+          # Docker can assign a new ephemeral host port on restart.
+          url=http://$(docker port candidate 8080/tcp)
+          healthy || { docker logs candidate; exit 1; }
           curl -fsS "$url/api/board" -H "Authorization: Bearer $key" | jq -e '.title=="Smoke"'
       - name: Export the tested image
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
